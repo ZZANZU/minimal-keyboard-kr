@@ -1,258 +1,58 @@
-# Minimal SymLayer Keyboard
+# Minimal Keyboard KR
 
-`Minimal SymLayer Keyboard` is an Android input method for the Minimal Phone MP01, though it may be useful for other devices with built in thumbboards. It does not contain a virtual keyboard but adds a SYM layer for physical keys.
+미니멀폰 **MP01** 물리 키보드에서 한글을 제대로 입력하기 위한 입력기(IME)입니다.
 
-The project is a fork of the excellent  [TitanPocketKeyboard by oin](https://github.com/oin/titanpocketkeyboard), which was originally designed for the Unihertz Titan Pocket, and has no relation to Lersi's [Minimal Phone Keyboard](https://github.com/lersi/minimal_phone_keyboard) or the keyboard that shipped with the Minimal Phone.
+[rickybrent/minimal-symlayer-keyboard](https://github.com/rickybrent/minimal-symlayer-keyboard)를 바탕으로 한글 입력 버그를 고치고 한국어 사용자에게 맞게 다듬었습니다. 원본 앱과 패키지 ID가 달라서 **두 앱을 함께 설치할 수 있습니다.**
 
-This fork adds several new features (a keyboard-focused emoji picker, a clipboard history manager, and additional virtual modifier keys) and special handling for the MP01's unique keys and e-ink display.
+## 원본과 다른 점
 
-### A Note for Unihertz Titan Pocket Users
+### 한글 입력 버그 수정
+| 입력 | 원본 | 이 앱 |
+|---|---|---|
+| 문장 첫머리에서 `dkssud` (자동 대문자 켜짐) | 영문 `K`가 섞이거나 `r`이 `ㄲ`이 됨 | `안녕` |
+| Shift + `k` | 영문 `K` | `ㅏ` |
+| `rr`, `qq`, `ee` | `ㄲ`, `ㅃ`, `ㄸ` | `ㄱㄱ`, `ㅂㅂ`, `ㄷㄷ` (쌍자음은 Shift로 입력) |
+| `rkE` (가 + ㄸ) | `갇` | `가ㄸ` |
+| 조합 중 MP01 점 키 (`r` `k` 점 `s` `k`) | `.나` | `가.나` |
+| 조합 중 Enter, 방향키, Sym, Ctrl 단축키, 이모지 피커 | 다음 글자가 기존 글자를 덮어쓰거나 엉뚱한 곳에 입력됨 | 조합 중인 글자를 먼저 확정 |
+| 조합 중 커서 이동, 전송 버튼으로 입력창 비움 | 이전 글자가 다시 나타남 | 이전 조합을 버림 |
 
-While this project is based on the TitanPocketKeyboard, support for the Unihertz Titan Pocket is **entirely untested** in this fork. Many of the improvements are specific to the Minimal Phone's hardware. However, features like the keyboard-navigable emoji picker and clipboard history might be of interest to Titan Pocket users willing to experiment, and the code has been written with a blind best-effort to support both devices.
+이 중 버그 수정은 원본 프로젝트에도 [PR #7](https://github.com/rickybrent/minimal-symlayer-keyboard/pull/7)로 보냈습니다.
 
+### 한국어 사용자용 변경
+- 한국어 입력이 기본으로 켜져 있습니다.
+- 설정 화면, 이모지·클립보드 검색창 등 화면 문구를 한국어로 바꿨습니다.
+- 원본과 구분되는 "한" 아이콘을 씁니다.
 
-## Key Features of this Fork
+## 사용법
+- **한/영 전환**: 오른쪽 Shift를 0.5초 이상 눌렀다 떼거나, 오른쪽 Shift를 누른 채 Space
+- **숫자·기호**: 한글 모드에서는 `Alt`+키로 입력합니다.
+- **Sym 키 + W A S D**: 방향키, **Sym + X C V**: 잘라내기·복사·붙여넣기
+- **이모지 키 + V**: 클립보드 기록
 
-This fork builds upon the original's solid foundation with several new features and improvements, primarily for the Minimal Phone MP01:
+키별 기능은 키보드 그림이 들어간 안내 페이지 [docs/guide/index.html](docs/guide/index.html)에 정리돼 있습니다. 내려받아 브라우저로 열면 됩니다.
 
-* **Keyboard-Focused Emoji Picker**: A searchable emoji filter accessed by tapping the Emoji/0 key.
-* **Clipboard History**: A clipboard manager with search and pinning, accessed via Emoji/0 + V.
-* **Sym-Layer Preview**: A visual preview of the Sym layer mappings, making it easy to discover and learn.
-* **Advanced Key Support for MP01**: Added support for the Minimal Phone's key layout, adding additional functionality over the factory keyboard:
-    * **Three-Way Modifier Keys**: The Mic/Period and Emoji/0 keys act as multi-function modifiers:
-        * **Mic/Period Key**:
-            * **Tap**: Inserts a period (.), or > when Shift is held.
-            * **Hold + Key**: Acts as a Ctrl modifier for keyboard shortcuts (e.g., Hold Mic/Period + C for Copy).
-            * **Long Press & Release**: Invokes the voice-to-text input (also triggered by Alt + Mic/Period).
-        * **Emoji/0 Key**:
-            * **Tap**: Opens the emoji picker.
-            * **Hold + Key**: Acts as a special function modifier (like the Meta/Win/Command key). For example, Emoji + V opens the clipboard history viewer.
-            * **Long Press & Release**: Inserts a 0 (also triggered by pressing while holding Alt).
-* **Sym layer updated for the MP01**: The keys on the sym layer have been updated and changed to avoid duplicating any of the alt-keys already available, and to make it possible to enter certain common keys missing from the MP01's alt layer (such as parenthesis.)
+## 설치
+직접 빌드해서 설치합니다. JDK 17과 Android SDK(platform 34)가 필요합니다.
 
-The Multipress for accented characters feature from the original project is disabled by default, but is still included and has been extended with a ligature option and Scandinavian templates.
+```sh
+./gradlew assembleRelease
+adb install -r app/build/outputs/apk/release/app-release.apk
+```
 
+`adb install`이 `INSTALL_FAILED_VERIFICATION_FAILURE`로 실패하면 폰의 개발자 옵션에서 "USB를 통해 설치된 앱 확인"을 끄고 다시 시도하세요.
 
-## Installation
+설치한 뒤에는 설정 → 시스템 → 키보드 → 화상 키보드 관리에서 **Minimal Keyboard KR**을 켜고 기본 키보드로 선택합니다.
 
-1. Download the latest APK from the [releases](https://github.com/rickybrent/minimal-symlayer-keyboard/releases) page.
-2. Install the APK on your Minimal Phone MP01.
-3. Go to `Settings` > `System` > `Languages & input` > `Virtual keyboard` > `Manage keyboards` and enable `Minimal Symlayer Input`.
-4. Select `Minimal Symlayer Input` as your default input method.
+## 테스트
+한글 조합 로직은 기기 없이 단위 테스트로 확인할 수 있습니다.
 
+```sh
+./gradlew testDebugUnitTest
+```
 
-
-
-## Core Features from original TitanPocketKeyboard
-
-* **Full Keyboard Layout** with all keys and symbols.
-* No space taken on the screen.
-* Long press for alternate characters (see list below).
-* **Keyboard Navigation**: simulate arrow keys and home/end/page up/page down keys, using the `sym` modifier - especially useful with an e-ink screen.
-* Lock modifier keys by double-tapping them, while a single tap will only have effect for the next key press.
-* See modifier key state in the status bar.
-* Auto-capitalization of the first letter of a sentence.x	
-* Two spaces after a period automatically replaced by a period and a space.
-
-## `sym` modifier map and `emoji` shortcuts
-
-Using the `sym` modifier, you can access more keys and symbols.
-For instance, you can use `WASD` (and `HJKL` on the Titan Pocket) to navigate in text.
-
-`sym` modifiers are marked in red; `emoji` modifiers are colored blue (some `emoji` modifiers are not yet implemented):
-
-![`sym` modifier map MP01](readme-symbehavior-mp01.png)
-
-The Titan Pocket only has a sym layer, though it has more modifier keys available:
-![`sym` modifier map Titan Pocket](readme-symbehavior-titanpocket.png)
-
-The Cut/Copy/Paste actions are only available when no modifier is pressed.
-
-## Keyboard Layout
-
-The layouts below are from the original TitanPocketKeyboard project. **Note that the Sym-layer mapping and some long-press characters have been changed in this fork to better suit the Minimal Phone MP01.** The new Sym-layer preview feature is the best way to explore the current layout.
-
-
-### Additional Characters (Multipress)
-
-You can enable multipress and select a language-specific template for characters accessed via multiple quick presses.
-
-
-#### French
-
-| Key | Multipress |
-| --- | --- |
-| `a` | `à`, `â`, `æ` |
-| `e` | `é`, `è`, `ê`, `ë` |
-| `i` | `î`, `ï` |
-| `o` | `ô`, `œ` |
-| `u` | `ù`, `û`, `ü` |
-| `y` | `ÿ` |
-| `c` | `ç` |
-
-#### Spanish
-
-| Key | Multipress |
-| --- | --- |
-| `a` | `á` |
-| `e` | `é` |
-| `i` | `í` |
-| `o` | `ó` |
-| `u` | `ú` |
-
-#### German
-
-| Key | Multipress |
-| --- | --- |
-| `a` | `ä` |
-| `o` | `ö` |
-| `u` | `ü` |
-| `s` | `ß` |
-
-#### Portuguese
-
-| Key | Multipress |
-| --- | --- |
-| `a` | `á`, `â`, `à`, `ã` |
-| `e` | `é`, `ê` |
-| `i` | `í` |
-| `o` | `ó`, `ô`, `õ` |
-| `u` | `ú` |
-| `c` | `ç` |
-
-#### Hungarian-German
-
-| Key | Multipress |
-|---|---|
-| `a` | `á`, `ä` |
-| `e` | `é` |
-| `i` | `í` |
-| `o` | `ó`, `ö`, `ő` |
-| `u` | `ú`, `ü`, `ű` |
-| `s` | `ß` |
-
-#### Polish
-
-| Key | Multipress |
-|---|---|
-| `a` | `ą` |
-| `e` | `ę` |
-| `l` | `ł` |
-| `o` | `ó` |
-| `c` | `ć` |
-| `n` | `ń` |
-| `s` | `ś` |
-| `z` | `ż` |
-| `x` | `ź` |
-
-#### Danish-Norwegian
-
-| Key | Multipress |
-|-----| --- |
-| `a` | `å`, `æ` |
-| `o` | `ø`, `ö` |
-| `s` | `ß` |
-
-#### Swedish-Finnish
-
-| Key | Multipress    |
-| --- |---------------|
-| `a` | `ä`, `å`, `æ` |
-| `o` | `ö`, `ø`,     |
-| `s` | `ß`           |
-
-#### French + ES/DE/PT (default)
-
-| Key | Multipress |
-| --- | --- |
-| `a` | `à`, `â`, `á`, `ä`, `ã` |
-| `e` | `é`, `è`, `ê`, `ë` |
-| `i` | `î`, `í`, `ï`, `ì` |
-| `o` | `ô`, `ó`, `ò`, `ö`, `õ` |
-| `u` | `ù`, `û`, `ú`, `ü` |
-| `c` | `ç` |
-
-#### Romanian
-
-| Key | Multipress |
-|---|---|
-| `a` | `ă`, `â` |
-| `i` | `î` |
-| `s` | `ș` |
-| `t` | `ț` |
-
-#### áàâäã
-
-| Key | Multipress |
-| --- | --- |
-| `a` | `á`, `à`, `â`, `ä`, `ã` |
-| `e` | `é`, `è`, `ê`, `ë`, `ẽ` |
-| `i` | `í`, `ì`, `î`, `ï`, `ĩ` |
-| `o` | `ó`, `ò`, `ô`, `ö`, `õ` |
-| `u` | `ú`, `ù`, `û`, `ü`, `ũ` |
-
-#### àáâäã
-
-| Key | Multipress |
-| --- | --- |
-| `a` | `à`, `á`, `â`, `ä`, `ã` |
-| `e` | `è`, `é`, `ê`, `ë`, `ẽ` |
-| `i` | `ì`, `í`, `î`, `ï`, `ĩ` |
-| `o` | `ò`, `ó`, `ô`, `ö`, `õ` |
-| `u` | `ù`, `ú`, `û`, `ü`, `ũ` |
-
-#### Ligatures
-
-| Key  | Multipress   |
-|------|--------------|
-| `ae` | `æ` |
-| `oe` | `œ`     |
-
-#### Cyrillic Layer
-
-A set of [Cyrillic Layers](readme-symbehavior-mp01-cyrillic.png) based on the Gemini PDA layout can enabled and toggled with a long press on the right shift key. 
-
-
-### Additional Characters (after Long Press)
-
-
-The following table shows the characters that can be accessed with a long press and subsequent multipresses.
-The first column is the character printed on the key 
-
-| Key | Long press (Titan) | Long press (MP01) | Following multipresses            |
-| --- |--------------------|-------------------|-----------------------------------|
-| **`q`** | **`0`**            | `&`               | `°` (degree)                      |
-| **`w`** | **`1`**            | `1`               | `&`, `↑`                          |
-| **`e`** | **`2`**            | `2`               | `€`, `∃`                          |
-| **`r`** | **`3`**            | `3`               | `®`                               |
-| **`t`** | **`(`**            | `_`               | `[`, `{`, `<`, `≤`, `†`, `™`      |
-| **`y`** | **`)`**            | `-`               | `]`, `}`, `>`, `≥`                |
-| **`u`** | **`-`**            | `+`               | `–` (em dash), `–` (en dash), `∪` |
-| **`i`** | **`_`**            | `!`               | `\|`                              |
-| **`o`** | `ô`                | `#`               | `ó`, `ò`, `ö`, `õ`                |
-| **`p`** | **`:`**            | `$`               | `;`, `¶`                          |
-| **`a`** | **`@`**            | `@`               | `æ`, `ª`, `←`                     |
-| **`s`** | **`4`**            | `4`               | `ß`, `§`, `↓`                     |
-| **`d`** | **`5`**            | `5`               | `∂`, `→`, `⇒`                     |
-| **`f`** | **`6`**            | `6`               | `^`                               |
-| **`g`** | **`*`**            | `=`               | `•`, `·`                          |
-| **`h`** | **`#`**            | `:`               | `²`, `♯`                          |
-| **`j`** | **`+`**            | `;`               | `=`, `≠`, `≈`, `±`                |
-| **`k`** | **`"`**            | `'`               | `%`, `‰`, `‱`                     |
-| **`l`** | **`'`**            | `"`               | `` ` ``                           |
-| **`z`** | **`!`**            | `7`               | `¡`, `‽`                          |
-| **`x`** | **`7`**            | `8`               | `×`, `χ`                          |
-| **`c`** | **`8`**            | `9`               | `ç` `©`, `¢`, `⊂`, `⊄`, `⊃`, `⊅`  |
-| **`v`** | **`9`**            | `*`               | `∀`, `√`                          |
-| **` ` (space bar)** | `	` (tab)| ``                | `⇥`     |
-| **`b`** | **`.`**            | `%`               | `…`, `ß`, `∫`, `♭`                |
-| **`n`** | **`,`**            | `?`               | `ñ`, `¬`, `∩`                     |
-| **`m`** | **`?`**            | `,`               | `$`, `€`, `£`, `¿`                |
-
-# Voice Input
-
-Toggling voice input will switch to a voice-input IME if one is installed and enabled, e.g. Google Voice Input (added with [Gboard](https://play.google.com/store/apps/details?id=com.google.android.inputmethod.latin)) or [Whisper Plus](https://github.com/woheller69/whisperIMEplus).
-
-# Customizing and contributing
-
-Feel free to adjust the layout to your needs by modifying the code and building your own version. If you think your changes could be useful to others, please consider contributing them back to this project, the original project, or by making a public fork.
+## 원본 프로젝트와 라이선스
+- 원본: [rickybrent/minimal-symlayer-keyboard](https://github.com/rickybrent/minimal-symlayer-keyboard) ← [oin/titanpocketkeyboard](https://github.com/oin/titanpocketkeyboard)
+- 한국어 입력 기능은 [meldavy](https://github.com/meldavy/minimal-symlayer-keyboard)가 원본에 추가했습니다.
+- 원본 README: [README.upstream.md](README.upstream.md)
+- 라이선스: 원본과 같은 [GPL-3.0](LICENSE)
