@@ -35,6 +35,8 @@ const val MP01_KEYCODE_EMOJI_PICKER = 666;
  * MP01 keycode sent instead of KeyEvent.KEYCODE_DICTATE.
  */
 const val MP01_KEYCODE_DICTATE = 667;
+/** Last Korean/English mode, restored when the service restarts. */
+const val PREF_KOREAN_MODE_ACTIVE = "korean_mode_active"
 
 // Only for modifier keys we want to force when using sym+keys to navigate.
 val forceModifierPairs = listOf(
@@ -212,6 +214,8 @@ class InputMethodService : AndroidInputMethodService() {
 	private var lastEmojiMeta = false
 	private var lastCaps = false
 	private var lastCyrillicLayer = false
+	private var lastKorean = false
+	private var lastInputViewActive = false
 
 	private var cyrillicLayerToggleEnabled = false
 
@@ -281,6 +285,10 @@ class InputMethodService : AndroidInputMethodService() {
 			updateFromPreferences()
 		}
 		updateFromPreferences()
+		// Restore the last Korean/English mode so a service restart doesn't silently switch to English
+		if (koreanInputToggleEnabled && preferences.getBoolean(PREF_KOREAN_MODE_ACTIVE, false)) {
+			koreanInput.activate()
+		}
 		val filter = IntentFilter(Intent.ACTION_USER_UNLOCKED)
 		registerReceiver(unlockReceiver, filter)
 
@@ -480,7 +488,7 @@ class InputMethodService : AndroidInputMethodService() {
 				}
 				// Reset composer whenever Korean mode changes
 				hangulComposer.reset(currentInputConnection)
-				Toast.makeText(this, if (koreanInput.isActive()) "한국" else "ENG", Toast.LENGTH_SHORT).show()
+				onKoreanModeChanged()
 				vibrate()
 				updateStatusIconIfNeeded(true)
 				handled = true
@@ -491,6 +499,7 @@ class InputMethodService : AndroidInputMethodService() {
 					koreanInput.deactivate()
 					// Also reset composer when leaving Korean
 					hangulComposer.reset(currentInputConnection)
+					saveKoreanMode()
 				}
 				Toast.makeText(this, if (cyrillicLayer.isActive()) "РУС" else "ENG", Toast.LENGTH_SHORT).show()
 				vibrate()
@@ -696,7 +705,7 @@ class InputMethodService : AndroidInputMethodService() {
 					koreanInput.onRightShiftUp()
 					if (koreanInput.wasJustToggled()) {
 						hangulComposer.reset(currentInputConnection)
-						Toast.makeText(this, if (koreanInput.isActive()) "한국" else "ENG", Toast.LENGTH_SHORT).show()
+						onKoreanModeChanged()
 						vibrate()
 					}
 				}
@@ -979,7 +988,8 @@ class InputMethodService : AndroidInputMethodService() {
 		val capsState = caps.get()
 		val metaState = emojiMeta.get()
 		val cyrillicState = cyrillicLayer.isActive()
-		if(force || symState != lastSym || altState != lastAlt || shiftState != lastShift || capsState != lastCaps || ctrlState != lastDotCtrl || metaState != lastEmojiMeta || cyrillicState != lastCyrillicLayer) {
+		val koreanState = koreanInput.isActive()
+		if(force || symState != lastSym || altState != lastAlt || shiftState != lastShift || capsState != lastCaps || ctrlState != lastDotCtrl || metaState != lastEmojiMeta || cyrillicState != lastCyrillicLayer || koreanState != lastKorean || isInputViewActive != lastInputViewActive) {
 			if(sym.get()) {
 				if (shift.get()) {
 					showStatusIcon(R.drawable.symshift)
@@ -995,16 +1005,24 @@ class InputMethodService : AndroidInputMethodService() {
 					showStatusIcon(if (alt.get()) R.drawable.cyrillicshiftalt else R.drawable.cyrillicshift)
 				else
 					showStatusIcon(if (alt.get()) R.drawable.cyrillicalt else R.drawable.cyrillic)
+			} else if(koreanState && !alt.get()) {
+				// Always show the input language while typing: 가, or 까 when Shift gives tensed consonants
+				showStatusIcon(if (shift.get()) R.drawable.koreanshift else R.drawable.korean)
 			} else if(alt.get()) {
 				showStatusIcon(if (alt.isLocked()) R.drawable.altlock else R.drawable.alt)
 			} else if(shift.get()) {
 				showStatusIcon(if(shift.isLocked()) R.drawable.shiftlock else R.drawable.shift)
 			} else if(caps.get()) {
 				showStatusIcon(if(caps.isLocked()) R.drawable.capslock else R.drawable.caps)
+			} else if(koreanInputToggleEnabled && isInputViewActive) {
+				// English mode with Korean available: show "A" so the current language is never a guess
+				showStatusIcon(R.drawable.english)
 			} else {
 				hideStatusIcon()
 			}
 		}
+		lastKorean = koreanState
+		lastInputViewActive = isInputViewActive
 		lastShift = shiftState
 		lastAlt = altState
 		lastSym = symState
@@ -1041,6 +1059,20 @@ class InputMethodService : AndroidInputMethodService() {
 			caps.activateForNext()
 			updateStatusIconIfNeeded()
 		}
+	}
+
+	/**
+	 * Called after the Korean/English mode was toggled by the user.
+	 */
+	private fun onKoreanModeChanged() {
+		saveKoreanMode()
+		Toast.makeText(this, if (koreanInput.isActive()) "한글" else "English", Toast.LENGTH_SHORT).show()
+		updateStatusIconIfNeeded(true)
+	}
+
+	private fun saveKoreanMode() {
+		PreferenceManager.getDefaultSharedPreferences(createDeviceProtectedStorageContext())
+			.edit().putBoolean(PREF_KOREAN_MODE_ACTIVE, koreanInput.isActive()).apply()
 	}
 
 	/**
