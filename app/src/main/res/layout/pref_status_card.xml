@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home screen status: is the keyboard on, which mode, how to switch, a field to try it. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@color/paper"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/eink_card"
+        android:orientation="vertical"
+        android:padding="18dp">
+
+        <io.github.rickybrent.minimal_symlayer_keyboard.EinkBoldText
+            android:id="@+id/status_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="@color/ink"
+            android:textSize="22sp" />
+
+        <TextView
+            android:id="@+id/status_body"
+            style="@style/Eink.RowSummary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp" />
+
+        <Button
+            android:id="@+id/status_action"
+            style="@style/Eink.Button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp" />
+
+        <LinearLayout
+            android:id="@+id/status_mode_row"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <io.github.rickybrent.minimal_symlayer_keyboard.EinkBoldText
+                android:id="@+id/status_mode_badge"
+                android:layout_width="52dp"
+                android:layout_height="52dp"
+                android:background="@drawable/eink_box_filled"
+                android:gravity="center"
+                android:textColor="@color/paper"
+                android:textSize="26sp" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="14dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <io.github.rickybrent.minimal_symlayer_keyboard.EinkBoldText
+                    android:id="@+id/status_mode_text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textColor="@color/ink"
+                    android:textSize="19sp" />
+
+                <TextView
+                    style="@style/Eink.RowSummary"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="전환: 오른쪽 Shift 길게 누르기, 또는 오른쪽 Shift + Space" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <EditText
+            android:id="@+id/status_try"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/eink_box"
+            android:hint="여기에 입력해 보세요"
+            android:inputType="text"
+            android:minHeight="52dp"
+            android:paddingStart="14dp"
+            android:paddingEnd="14dp"
+            android:textColor="@color/ink"
+            android:textColorHint="@color/ink"
+            android:textSize="18sp" />
+    </LinearLayout>
+</LinearLayout>

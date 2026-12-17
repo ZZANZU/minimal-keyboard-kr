@@ -4,6 +4,9 @@
     style="@style/EinkSpinnerItemStyle"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:ellipsize="marquee"
-    android:singleLine="true"
-    android:textAlignment="inherit" />
+    android:minHeight="48dp"
+    android:gravity="center_vertical"
+    android:paddingStart="12dp"
+    android:paddingEnd="12dp"
+    android:maxLines="2"
+    android:ellipsize="end" />

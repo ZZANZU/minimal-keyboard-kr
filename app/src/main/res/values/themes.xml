@@ -1,42 +1,58 @@
-<resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
-    <style name="Theme.EinkKeyboard" parent="Theme.MaterialComponents.Light.NoActionBar">
-        <!-- Primary brand color. -->
-        <item name="actionBarStyle">@style/EinkActionBar</item>
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- One theme for day and night: @color/ink and @color/paper swap in values-night. -->
+    <style name="Theme.EinkKeyboard" parent="Theme.MaterialComponents.DayNight.NoActionBar">
         <item name="preferenceTheme">@style/EinkPreferenceTheme</item>
-        <item name="colorPrimaryDark">@android:color/white</item>
-        <item name="android:textColorPrimary">@android:color/black</item>
-        <item name="android:textColorSecondary">@android:color/black</item>
-        <item name="colorPrimary">@color/white</item>
-        <item name="colorPrimaryVariant">#FAFAFA</item>
-        <item name="colorOnPrimary">@color/black</item>
-        <!-- Secondary brand color. -->
-        <item name="colorSecondary">#8b8680</item>
-        <item name="colorSecondaryVariant">#6A6C6E</item>
-        <item name="colorOnSecondary">@color/black</item>
-        <!-- Status bar color. -->
-        <item name="android:statusBarColor">@android:color/white</item>
-        <item name="android:windowLightStatusBar">true</item>
-        <!-- Customize your theme here. -->
-        <item name="android:colorBackground">@color/white</item>
+        <item name="colorPrimary">@color/paper</item>
+        <item name="colorPrimaryDark">@color/paper</item>
+        <item name="colorPrimaryVariant">@color/paper</item>
+        <item name="colorOnPrimary">@color/ink</item>
+        <item name="colorSecondary">@color/ink</item>
+        <item name="colorSecondaryVariant">@color/ink</item>
+        <item name="colorOnSecondary">@color/paper</item>
+        <item name="colorAccent">@color/ink</item>
+        <item name="colorControlNormal">@color/ink</item>
+        <item name="colorControlActivated">@color/ink</item>
+        <item name="colorControlHighlight">@color/ink</item>
+        <item name="android:textColorPrimary">@color/ink</item>
+        <item name="android:textColorSecondary">@color/ink</item>
+        <item name="android:textColorHint">@color/ink</item>
+        <item name="android:colorBackground">@color/paper</item>
+        <item name="android:windowBackground">@color/paper</item>
+        <item name="android:statusBarColor">@color/paper</item>
+        <item name="android:windowLightStatusBar">@bool/light_status_bar</item>
+        <item name="android:navigationBarColor">@color/paper</item>
+        <item name="alertDialogTheme">@style/AlertDialogTheme</item>
+        <item name="android:windowAnimationStyle">@null</item>
     </style>
 
-    <style name="EinkActionBar" parent="Widget.AppCompat.ActionBar">
-        <item name="background">@android:color/white</item>
-        <item name="titleTextStyle">@style/EinkActionBar.TitleTextStyle</item>
-    </style>
-
-    <style name="EinkActionBar.TitleTextStyle" parent="TextAppearance.AppCompat.Widget.ActionBar.Title">
-        <item name="android:textColor">@android:color/black</item>
-    </style>
-
-    <style name="EinkPreferenceTheme" parent="@style/PreferenceThemeOverlay.v14.Material">
+    <style name="EinkPreferenceTheme" parent="@style/PreferenceThemeOverlay">
+        <item name="preferenceStyle">@style/EinkPreference</item>
+        <item name="switchPreferenceStyle">@style/EinkSwitchPreference</item>
+        <item name="switchPreferenceCompatStyle">@style/EinkSwitchPreference</item>
         <item name="preferenceCategoryStyle">@style/EinkPreferenceCategoryStyle</item>
+        <item name="seekBarPreferenceStyle">@style/EinkSeekBarPreference</item>
+        <item name="dialogPreferenceStyle">@style/EinkDialogPreference</item>
+        <item name="preferenceFragmentCompatStyle">@style/EinkPreferenceFragment</item>
     </style>
 
-    <style name="AlertDialogTheme" parent="Theme.AppCompat.DayNight.Dialog.Alert">
-		<item name="android:background">@android:color/white</item>
-		<item name="android:textColorPrimary">@android:color/black</item>
-		<item name="colorAccent">@android:color/black</item>
-	</style>
+    <style name="AlertDialogTheme" parent="Theme.MaterialComponents.DayNight.Dialog.Alert">
+        <item name="android:background">@color/paper</item>
+        <item name="android:textColorPrimary">@color/ink</item>
+        <item name="android:textColorSecondary">@color/ink</item>
+        <item name="colorAccent">@color/ink</item>
+        <item name="colorPrimary">@color/ink</item>
+        <item name="colorSecondary">@color/ink</item>
+        <item name="android:textSize">18sp</item>
+        <item name="buttonBarPositiveButtonStyle">@style/EinkDialogButton</item>
+        <item name="buttonBarNegativeButtonStyle">@style/EinkDialogButton</item>
+        <item name="buttonBarNeutralButtonStyle">@style/EinkDialogButton</item>
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
+
+    <style name="EinkDialogButton" parent="Widget.MaterialComponents.Button.TextButton.Dialog">
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:textSize">17sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
 </resources>

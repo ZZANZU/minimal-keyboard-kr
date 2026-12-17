@@ -15,8 +15,8 @@ class SpecialKeySpinnerAdapter(context: Context, objects: List<String>) :
 
     override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
         val view = super.getView(position, convertView, parent) as TextView
-        val fullText = getItem(position)
-        view.text = fullText?.split(" ")?.firstOrNull() ?: ""
+        // Show the whole choice (no more truncated "음성" / "Meta") with a visible dropdown mark.
+        view.text = "${getItem(position) ?: ""}  ▾"
         return view
     }
 

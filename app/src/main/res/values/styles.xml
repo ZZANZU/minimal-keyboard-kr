@@ -1,16 +1,76 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <style name="Eink" />
+    <!-- Type scale tuned for a 600x800 e-ink panel: big, heavy enough, never grey. -->
+    <style name="Eink.ScreenTitle">
+        <item name="android:textSize">24sp</item>
+        <item name="android:fontFamily">@font/kr_bold</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:textColor">@color/ink</item>
+    </style>
+    <style name="Eink.Category">
+        <item name="android:textSize">17sp</item>
+        <item name="android:fontFamily">@font/kr_bold</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:textColor">@color/ink</item>
+    </style>
+    <style name="Eink.RowTitle">
+        <item name="android:textSize">19sp</item>
+        <item name="android:fontFamily">@font/kr_medium</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:textColor">@color/eink_text</item>
+    </style>
+    <style name="Eink.RowSummary">
+        <item name="android:textSize">16sp</item>
+        <item name="android:textColor">@color/eink_text</item>
+        <item name="android:lineSpacingMultiplier">1.15</item>
+    </style>
+    <style name="Eink.Button">
+        <item name="android:background">@drawable/eink_button</item>
+        <item name="android:textColor">@color/eink_button_text</item>
+        <item name="android:textSize">17sp</item>
+        <item name="android:fontFamily">@font/kr_bold</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:paddingStart">18dp</item>
+        <item name="android:paddingEnd">18dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:stateListAnimator">@null</item>
+        <item name="android:textAllCaps">false</item>
+    </style>
+    <style name="Eink.Tab" parent="Eink.Button">
+        <item name="android:background">@drawable/eink_tab</item>
+        <item name="android:textColor">@color/eink_tab_text</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:minHeight">44dp</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">12dp</item>
+    </style>
+
+    <!-- Preference rows -->
+    <style name="EinkPreference" parent="Preference.Material">
+        <item name="android:layout">@layout/pref_row</item>
+    </style>
+    <style name="EinkSwitchPreference" parent="Preference.SwitchPreference.Material">
+        <item name="android:layout">@layout/pref_row</item>
+        <item name="android:widgetLayout">@layout/settings_widget_switch</item>
+    </style>
+    <style name="EinkDialogPreference" parent="Preference.DialogPreference.Material">
+        <item name="android:layout">@layout/pref_row</item>
+    </style>
+    <style name="EinkSeekBarPreference" parent="Preference.SeekBarPreference.Material">
+        <item name="android:layout">@layout/pref_seekbar</item>
+    </style>
     <style name="EinkPreferenceCategoryStyle" parent="Preference.Category.Material">
         <item name="android:layout">@layout/settings_category</item>
     </style>
-
-    <style name="EinkPreferenceCategoryTitle">
-        <item name="android:textSize">20sp</item>
-        <item name="android:textStyle">bold</item>
-        <item name="android:textColor">?android:attr/textColorPrimary</item>
+    <style name="EinkPreferenceFragment" parent="PreferenceFragment.Material">
+        <item name="android:divider">@null</item>
+        <item name="allowDividerAfterLastItem">false</item>
     </style>
 
     <style name="EinkSpinnerItemStyle" parent="Widget.AppCompat.TextView.SpinnerItem">
-        <item name="android:textSize">12sp</item>
+        <item name="android:textSize">17sp</item>
+        <item name="android:textColor">@color/ink</item>
     </style>
 </resources>

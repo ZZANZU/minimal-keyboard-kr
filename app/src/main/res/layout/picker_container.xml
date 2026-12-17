@@ -1,9 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Inline picker shown above the app while typing: text tabs, optional search, content. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:background="?android:attr/colorBackground">
+    android:background="@color/paper"
+    android:orientation="vertical">
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="3dp"
+        android:background="@color/ink" />
 
     <LinearLayout
         android:id="@+id/picker_header"
@@ -11,79 +17,92 @@
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:padding="8dp">
+        android:paddingStart="8dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="8dp">
 
-        <ImageButton
-            android:id="@+id/emoji_close_button"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
-            android:contentDescription="Close Emoji View"
-            android:padding="8dp"
-            android:background="@drawable/ic_emoji_btn_down"
-            android:visibility="gone" />
-
-        <ImageButton
-            android:id="@+id/emoji_view_button"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
-            android:contentDescription="Emoji Search"
-            android:padding="8dp"
-            android:background="@drawable/ic_emoji_btn_left" />
-
-        <EditText
-            android:id="@+id/search_bar"
+        <Button
+            android:id="@+id/tab_emoji"
+            style="@style/Eink.Tab"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:hint="이모지 검색..." />
-        <TextView
-            android:id="@+id/picker_title"
+            android:text="이모지" />
+
+        <Button
+            android:id="@+id/tab_clipboard"
+            style="@style/Eink.Tab"
             android:layout_width="0dp"
-            android:layout_weight="1"
             android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:gravity="center"
-            android:text="Sym 레이어 보기"
-            android:visibility="gone"
-            />
-        <ImageButton
-            android:id="@+id/clipboard_button"
-             android:layout_width="28dp"
-            android:layout_height="28dp"
-            android:contentDescription="Clipboard History Search"
-            android:background="@drawable/ic_clipboard_search_btn" />
-        <ImageButton
-            android:id="@+id/sym_button"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
-            android:contentDescription="Symbols View"
-            android:padding="8dp"
-            android:scaleType="fitCenter"
-            android:background="@drawable/ic_sym_btn_right" />
-        <ImageButton
-            android:id="@+id/sym_close_button"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
-            android:contentDescription="Close Symbols View"
-            android:padding="8dp"
-            android:scaleType="fitCenter"
-            android:background="@drawable/ic_sym_btn_down"
-            android:visibility="gone" />
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:text="클립보드" />
+
+        <Button
+            android:id="@+id/tab_sym"
+            style="@style/Eink.Tab"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:text="Sym 키" />
+
+        <Button
+            android:id="@+id/picker_close"
+            style="@style/Eink.Tab"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:contentDescription="닫기"
+            android:text="닫기" />
     </LinearLayout>
+
+    <EditText
+        android:id="@+id/search_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginEnd="8dp"
+        android:background="@drawable/eink_box"
+        android:hint="이모지 검색"
+        android:inputType="text"
+        android:minHeight="46dp"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp"
+        android:textColor="@color/ink"
+        android:textColorHint="@color/ink"
+        android:textSize="17sp" />
+
+    <TextView
+        android:id="@+id/picker_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingStart="12dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="12dp"
+        android:text="Sym을 누른 채 키를 누르면 나오는 기능이에요. 화면을 눌러도 돼요."
+        android:textColor="@color/ink"
+        android:textSize="15sp"
+        android:visibility="gone" />
 
     <FrameLayout
         android:id="@+id/picker_content_area"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1"/>
+        android:layout_marginTop="6dp"
+        android:layout_weight="1" />
 
     <TextView
         android:id="@+id/empty_clipboard_message"
-        android:layout_width="wrap_content"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_gravity="center"
-        android:gravity="center_vertical"
-        android:text="클립보드가 비어 있어요"
-        android:paddingBottom="85dp"
-        />
+        android:gravity="center"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="80dp"
+        android:text="클립보드가 비어 있어요.\n글을 복사하면 여기에 쌓여요."
+        android:textColor="@color/ink"
+        android:textSize="18sp"
+        android:visibility="gone" />
 </LinearLayout>

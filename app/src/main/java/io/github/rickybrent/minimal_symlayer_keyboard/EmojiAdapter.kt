@@ -47,6 +47,18 @@ class EmojiAdapter(
 
     companion object {
         private const val PREF_RECENT_EMOJI = "recent_emojis"
+        private val CATEGORY_NAMES_KO = mapOf(
+            "Smileys & Emotion" to "표정·감정",
+            "People & Body" to "사람·몸",
+            "Animals & Nature" to "동물·자연",
+            "Food & Drink" to "음식",
+            "Travel & Places" to "여행·장소",
+            "Activities" to "활동",
+            "Objects" to "사물",
+            "Symbols" to "기호",
+            "Flags" to "깃발",
+            "Component" to "구성 요소",
+        )
         const val GRID_SPAN_COUNT = 8
         private const val MAX_RECENTS = GRID_SPAN_COUNT * 2 // Allow for two rows of recents
 
@@ -96,8 +108,9 @@ class EmojiAdapter(
 
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
         when (val item = displayList[position]) {
-            is RecentsHeaderItem -> (holder as HeaderViewHolder).textView.text = "Recents"
-            is CategoryHeaderItem -> (holder as HeaderViewHolder).textView.text = item.category
+            is RecentsHeaderItem -> (holder as HeaderViewHolder).textView.text = "최근 사용"
+            is CategoryHeaderItem -> (holder as HeaderViewHolder).textView.text =
+                CATEGORY_NAMES_KO[item.category] ?: item.category
             is EmojiItem -> {
                 val emojiHolder = holder as EmojiViewHolder
                 emojiHolder.textView.text = item.emoji.character

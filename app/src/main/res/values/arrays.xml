@@ -48,7 +48,7 @@
 		<item>none</item>
 	</string-array>
 	<string-array name="dotctrl_hold_entries">
-		<item>Ctrl + [키]</item>
+		<item>Ctrl 단축키</item>
 		<item>—</item>
 	</string-array>
 	<string-array name="dotctrl_hold_values">
@@ -77,7 +77,7 @@
 		<item>none</item>
 	</string-array>
 	<string-array name="emojimeta_hold_entries">
-		<item>Meta 레이어 + [키] (앱 실행 단축키 등)</item>
+		<item>단축키 (클립보드·앱 실행)</item>
 		<item>—</item>
 	</string-array>
 	<string-array name="emojimeta_hold_values">

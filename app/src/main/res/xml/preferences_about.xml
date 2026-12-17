@@ -1,9 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
-    <PreferenceCategory android:title="앱 정보">
+    <PreferenceCategory android:title="앱">
         <Preference
             android:key="about_version"
+            android:selectable="false"
             android:title="@string/app_name" />
+        <Preference
+            android:key="about_github"
+            android:title="GitHub에서 보기"
+            android:summary="소스 코드 확인, 문제 제보 (ZZANZU/minimal-keyboard-kr)"/>
+        <Preference
+            android:key="about_upstream"
+            android:title="원본 프로젝트"
+            android:summary="rickybrent/minimal-symlayer-keyboard"/>
+    </PreferenceCategory>
+    <PreferenceCategory android:title="라이선스">
         <Preference
             android:key="about_main_license"
             android:title="라이선스 보기"
@@ -12,9 +23,5 @@
             android:key="about_third_party"
             android:title="오픈소스 라이선스"
             android:summary="이 앱에 쓰인 오픈소스 구성요소"/>
-        <Preference
-            android:key="about_github"
-            android:title="GitHub에서 보기"
-            android:summary="소스 코드 확인, 문제 제보, 기여"/>
     </PreferenceCategory>
 </PreferenceScreen>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+	xmlns:app="http://schemas.android.com/apk/res-auto">
+	<PreferenceCategory android:title="영어 모드에서만 적용돼요">
+		<SwitchPreference
+			android:key="AutoCapitalize"
+			android:defaultValue="true"
+			android:title="자동 대문자"
+			android:summary="문장의 첫 글자를 대문자로 입력해요"
+			/>
+		<SwitchPreference
+			android:key="DotSpace"
+			android:defaultValue="true"
+			android:title="스페이스 두 번으로 마침표"
+			android:summary="스페이스를 두 번 연달아 누르면 '. '가 입력돼요"
+			/>
+	</PreferenceCategory>
+</PreferenceScreen>

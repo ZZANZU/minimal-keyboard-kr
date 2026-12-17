@@ -9,7 +9,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.FrameLayout
-import android.widget.ImageButton
 import android.widget.PopupWindow
 import android.widget.TextView
 import androidx.recyclerview.widget.GridLayoutManager
@@ -33,11 +32,9 @@ class PickerManager(private val context: Context, private val service: InputMeth
     private lateinit var contentArea: FrameLayout
     private lateinit var titleArea: TextView
     private lateinit var searchBar: EditText
-    private lateinit var emojiButton: ImageButton
-    private lateinit var emojiCloseButton: ImageButton
-    private lateinit var symButton: ImageButton
-    private lateinit var symCloseButton: ImageButton
-    private lateinit var clipboardButton: ImageButton
+    private lateinit var tabEmoji: View
+    private lateinit var tabClipboard: View
+    private lateinit var tabSym: View
     private lateinit var emptyClipboardMessage: TextView
     private lateinit var recyclerView: RecyclerView
 
@@ -190,11 +187,9 @@ class PickerManager(private val context: Context, private val service: InputMeth
         contentArea = pickerView.findViewById(R.id.picker_content_area)
         searchBar = pickerView.findViewById(R.id.search_bar)
         titleArea = pickerView.findViewById(R.id.picker_title)
-        emojiButton = pickerView.findViewById<ImageButton>(R.id.emoji_view_button)
-        emojiCloseButton = pickerView.findViewById<ImageButton>(R.id.emoji_close_button)
-        symButton = pickerView.findViewById(R.id.sym_button)
-        symCloseButton = pickerView.findViewById(R.id.sym_close_button)
-        clipboardButton = pickerView.findViewById(R.id.clipboard_button)
+        tabEmoji = pickerView.findViewById(R.id.tab_emoji)
+        tabClipboard = pickerView.findViewById(R.id.tab_clipboard)
+        tabSym = pickerView.findViewById(R.id.tab_sym)
         emptyClipboardMessage = pickerView.findViewById(R.id.empty_clipboard_message)
 
         // Create and add the RecyclerView here
@@ -202,11 +197,10 @@ class PickerManager(private val context: Context, private val service: InputMeth
         contentArea.addView(recyclerView)
 
 
-        symCloseButton.setOnClickListener { hide() }
-        emojiCloseButton.setOnClickListener { hide() }
-        emojiButton.setOnClickListener { switchToView(ViewType.EMOJI) }
-        symButton.setOnClickListener { switchToView(ViewType.SYMBOL) }
-        clipboardButton.setOnClickListener { switchToView(ViewType.CLIPBOARD) }
+        pickerView.findViewById<View>(R.id.picker_close).setOnClickListener { hide() }
+        tabEmoji.setOnClickListener { switchToView(ViewType.EMOJI) }
+        tabSym.setOnClickListener { switchToView(ViewType.SYMBOL) }
+        tabClipboard.setOnClickListener { switchToView(ViewType.CLIPBOARD) }
 
         pickerView.isFocusableInTouchMode = false
     }
@@ -220,18 +214,16 @@ class PickerManager(private val context: Context, private val service: InputMeth
         // Remove the searchBar watcher before switching
         activeTextWatcher?.let { searchBar.removeTextChangedListener(it) }
 
-        symCloseButton.visibility = View.GONE
-        emojiCloseButton.visibility = View.GONE
+        // The current tab is drawn filled; all three stay visible so the choices are always clear.
+        tabEmoji.isSelected = viewType == ViewType.EMOJI
+        tabClipboard.isSelected = viewType == ViewType.CLIPBOARD
+        tabSym.isSelected = viewType == ViewType.SYMBOL
         titleArea.visibility = View.GONE
-        emojiButton.visibility = View.VISIBLE
-        symButton.visibility = View.VISIBLE
         searchBar.visibility = View.VISIBLE
-        clipboardButton.visibility = View.VISIBLE
+        searchBar.setText("")
 
         when (viewType) {
             ViewType.EMOJI -> {
-                emojiButton.visibility = View.GONE
-                emojiCloseButton.visibility = View.VISIBLE
                 recyclerView.visibility = View.VISIBLE
                 val adapter = getEmojiAdapter()
                 adapter.refresh()
@@ -240,7 +232,7 @@ class PickerManager(private val context: Context, private val service: InputMeth
                 recyclerView.layoutManager = layoutManager
                 recyclerView.adapter = adapter
                 searchBar.requestFocus()
-                searchBar.hint = "이모지 검색"
+                searchBar.hint = "이모지 검색 (영어 단어: smile, heart…)"
                 activeTextWatcher = object : TextWatcher {
                     override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
                     override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
@@ -251,8 +243,6 @@ class PickerManager(private val context: Context, private val service: InputMeth
                 searchBar.addTextChangedListener(activeTextWatcher)
             }
             ViewType.SYMBOL -> {
-                symButton.visibility = View.GONE
-                symCloseButton.visibility = View.VISIBLE
                 recyclerView.visibility = View.VISIBLE
                 searchBar.visibility = View.GONE
                 titleArea.visibility = View.VISIBLE
@@ -268,7 +258,6 @@ class PickerManager(private val context: Context, private val service: InputMeth
                 popupWindow?.contentView?.requestFocus()
             }
             ViewType.CLIPBOARD -> {
-                clipboardButton.visibility = View.GONE
                 val adapter = getClipboardAdapter()
                 adapter.refresh()
                 val history = adapter.getHistory()

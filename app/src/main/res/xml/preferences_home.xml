@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+	xmlns:app="http://schemas.android.com/apk/res-auto">
+	<io.github.rickybrent.minimal_symlayer_keyboard.StatusCardPreference
+		android:key="status"
+		android:selectable="false" />
+	<PreferenceCategory android:title="한국어">
+		<SwitchPreference
+			android:key="pref_enable_korean_input"
+			android:title="한국어 입력"
+			android:summary="끄면 한/영 전환 없이 영어만 입력돼요"
+			android:defaultValue="true" />
+	</PreferenceCategory>
+	<PreferenceCategory android:title="설정">
+		<Preference
+			android:key="nav_usage"
+			android:layout="@layout/pref_row_nav"
+			android:title="키보드 사용법"
+			android:summary="한/영 전환, Sym 키, 이모지 키 등 키별 기능"
+			app:fragment="io.github.rickybrent.minimal_symlayer_keyboard.UsageFragment" />
+		<Preference
+			android:key="nav_special"
+			android:layout="@layout/pref_row_nav"
+			android:title="특수 키"
+			android:summary="마이크/점 키, 이모지/0 키, Sym 방향키 위치"
+			app:fragment="io.github.rickybrent.minimal_symlayer_keyboard.SpecialKeysFragment" />
+		<Preference
+			android:key="nav_english"
+			android:layout="@layout/pref_row_nav"
+			android:title="영어 입력"
+			android:summary="자동 대문자, 스페이스 두 번으로 마침표"
+			app:fragment="io.github.rickybrent.minimal_symlayer_keyboard.EnglishFragment" />
+		<Preference
+			android:key="nav_advanced"
+			android:layout="@layout/pref_row_nav"
+			android:title="고급"
+			android:summary="유럽 악센트 문자, 러시아어, 타이밍, 초기화"
+			app:fragment="io.github.rickybrent.minimal_symlayer_keyboard.AdvancedFragment" />
+		<Preference
+			android:key="nav_about"
+			android:layout="@layout/pref_row_nav"
+			android:title="앱 정보"
+			android:summary="버전, 라이선스, 소스 코드"
+			app:fragment="io.github.rickybrent.minimal_symlayer_keyboard.SettingsActivity$AboutFragment" />
+	</PreferenceCategory>
+</PreferenceScreen>

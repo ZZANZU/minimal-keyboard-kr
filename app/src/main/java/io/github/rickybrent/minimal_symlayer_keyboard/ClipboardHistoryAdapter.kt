@@ -10,7 +10,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Filter
 import android.widget.Filterable
-import android.widget.ImageView
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
@@ -117,8 +116,8 @@ class ClipboardHistoryAdapter(
 
     class ClipboardViewHolder(view: View) : RecyclerView.ViewHolder(view) {
         val textView: TextView = view.findViewById(R.id.clipboard_text)
-        val pinIcon: ImageView = view.findViewById(R.id.pin_icon)
-        val clearIcon: ImageView = view.findViewById(R.id.clear_icon)
+        val pinIcon: TextView = view.findViewById(R.id.pin_icon)
+        val clearIcon: View = view.findViewById(R.id.clear_icon)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ClipboardViewHolder {
@@ -130,9 +129,9 @@ class ClipboardHistoryAdapter(
     override fun onBindViewHolder(holder: ClipboardViewHolder, position: Int) {
         val item = filteredHistory[position]
         holder.textView.text = item.text
-        holder.pinIcon.setImageResource(
-            if (item.isPinned) R.drawable.ic_pin_filled else R.drawable.ic_pin_outline
-        )
+        // Pinned entries show a filled "고정됨" button; tapping toggles it.
+        holder.pinIcon.isSelected = item.isPinned
+        holder.pinIcon.text = if (item.isPinned) "고정됨" else "고정"
 
         holder.itemView.setOnClickListener {
             onItemSelected(item.text)

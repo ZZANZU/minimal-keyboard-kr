@@ -1,135 +1,77 @@
 package io.github.rickybrent.minimal_symlayer_keyboard
 
 import android.content.Context
-import android.content.DialogInterface
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.provider.Settings
-import android.text.Editable
-import android.text.TextWatcher
-import android.view.inputmethod.InputMethodManager
-import android.widget.EditText
-import android.widget.ImageView
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.Toolbar
+import androidx.core.content.ContextCompat
 import androidx.core.content.edit
+import androidx.core.graphics.drawable.DrawableCompat
 import androidx.core.net.toUri
 import androidx.preference.Preference
 import androidx.preference.PreferenceDataStore
 import androidx.preference.PreferenceFragmentCompat
-import androidx.preference.PreferenceGroup
-import androidx.preference.TwoStatePreference
 
+/**
+ * Settings: a home screen (status card + menu) and one screen per topic.
+ * The header stays fixed and the title follows the screen; Back goes up one level.
+ */
 class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPreferenceStartFragmentCallback {
 
-	private lateinit var settingsFilter: EditText
+	private lateinit var toolbar: Toolbar
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
 		setContentView(R.layout.settings_activity)
-		setSupportActionBar(findViewById(R.id.toolbar))
-		supportActionBar?.setDisplayShowHomeEnabled(false)
-		supportActionBar?.setIcon(R.mipmap.ic_launcher)
-		supportActionBar?.setDisplayHomeAsUpEnabled(false)
+		toolbar = findViewById(R.id.toolbar)
+		setSupportActionBar(toolbar)
+		supportActionBar?.setDisplayShowTitleEnabled(false)
+		toolbar.setNavigationOnClickListener { onBackPressedDispatcher.onBackPressed() }
 
 		if (savedInstanceState == null) {
-			supportFragmentManager
-				.beginTransaction()
-				.replace(R.id.settings, SettingsFragment())
-				.commit()
+			supportFragmentManager.beginTransaction()
+				.replace(R.id.settings, HomeFragment())
+				.commitNow()
 		}
-
-		if (!isImeEnabled()) {
-			showEnableImeDialog()
-		}
-
-		findViewById<ImageView>(R.id.keyboard_switcher).setOnClickListener {
-			val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-			imm.showInputMethodPicker()
-		}
-
-		settingsFilter = findViewById(R.id.settings_filter)
-		val filterActionButton = findViewById<ImageView>(R.id.filter_action_button)
-		settingsFilter.hint = "설정 검색..."
-
-		settingsFilter.addTextChangedListener(object : TextWatcher {
-			override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-
-			override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-				val fragment = supportFragmentManager.findFragmentById(R.id.settings) as? SettingsFragment
-				fragment?.filterPreferences(s.toString())
-				if (s.isNullOrEmpty()) {
-					filterActionButton.setImageResource(R.drawable.ic_menu_back)
-				} else {
-					filterActionButton.setImageResource(R.drawable.ic_clear_text)
-				}
-			}
-
-			override fun afterTextChanged(s: Editable?) {}
-		})
-
-		filterActionButton.setOnClickListener {
-			if (settingsFilter.text.isEmpty()) {
-				onBackPressedDispatcher.onBackPressed()
-			} else {
-				settingsFilter.text.clear()
-			}
-		}
+		supportFragmentManager.addOnBackStackChangedListener { updateHeader() }
+		updateHeader()
 	}
 
-	override fun onBackPressed() {
-		if (settingsFilter.text.isNotEmpty()) {
-			settingsFilter.text.clear()
+	/** Title of the current screen, and a back arrow on every screen but home. */
+	private fun updateHeader() {
+		val fragment = supportFragmentManager.findFragmentById(R.id.settings)
+		findViewById<android.widget.TextView>(R.id.toolbar_title).text =
+			fragment?.arguments?.getString(ARG_TITLE) ?: getString(R.string.app_name)
+		if (supportFragmentManager.backStackEntryCount > 0) {
+			val back = ContextCompat.getDrawable(this, R.drawable.ic_menu_back)?.mutate()
+			back?.let { DrawableCompat.setTint(it, ContextCompat.getColor(this, R.color.ink)) }
+			toolbar.navigationIcon = back
+			toolbar.navigationContentDescription = "뒤로"
 		} else {
-			super.onBackPressed()
+			toolbar.navigationIcon = null
 		}
 	}
 
-	private fun isImeEnabled(): Boolean {
-		val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-		val enabledImes = imm.enabledInputMethodList
-		for (ime in enabledImes) {
-			if (ime.packageName == packageName) {
-				return true
-			}
-		}
-		return false
-	}
-
-	private fun showEnableImeDialog() {
-		AlertDialog.Builder(this, R.style.AlertDialogTheme)
-			.setTitle("키보드 활성화")
-			.setMessage("${getString(R.string.app_name)}이(가) 활성화되어 있지 않아요. 사용하려면 설정에서 켜 주세요.")
-			.setPositiveButton("활성화") { _, _ ->
-				val intent = Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)
-				startActivity(intent)
-			}
-			.setNegativeButton("취소", null)
-			.show()
+	override fun onWindowFocusChanged(hasFocus: Boolean) {
+		super.onWindowFocusChanged(hasFocus)
+		// Coming back from the system keyboard picker doesn't resume the activity, only refocuses it.
+		if (hasFocus) (supportFragmentManager.findFragmentById(R.id.settings) as? HomeFragment)?.refreshStatus()
 	}
 
 	override fun onSupportNavigateUp(): Boolean {
-		if (supportFragmentManager.popBackStackImmediate()) {
-			return true
-		}
+		if (supportFragmentManager.popBackStackImmediate()) return true
 		return super.onSupportNavigateUp()
 	}
 
-	override fun onPreferenceStartFragment(
-		caller: PreferenceFragmentCompat,
-		pref: Preference
-	): Boolean {
-		// Instantiate the new Fragment
+	override fun onPreferenceStartFragment(caller: PreferenceFragmentCompat, pref: Preference): Boolean {
 		val args = pref.extras
-		val fragment = supportFragmentManager.fragmentFactory.instantiate(
-			classLoader,
-			pref.fragment!!
-		)
+		args.putString(ARG_TITLE, pref.title?.toString())
+		val fragment = supportFragmentManager.fragmentFactory.instantiate(classLoader, pref.fragment!!)
 		fragment.arguments = args
-		fragment.setTargetFragment(caller, 0)
-		// Replace the existing Fragment with the new one
 		supportFragmentManager.beginTransaction()
 			.replace(R.id.settings, fragment)
 			.addToBackStack(null)
@@ -137,101 +79,8 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
 		return true
 	}
 
-	class SettingsFragment : PreferenceFragmentCompat() {
-		override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
-			preferenceManager.preferenceDataStore = DeviceProtectedPreferenceDataStore(requireContext())
-			setPreferencesFromResource(R.xml.preferences, rootKey)
-			val context = activity
-			if (context != null) {
-				if (BuildConfig.DEBUG) {
-					findPreference<Preference>("pref_show_toolbar")?.isVisible = true
-				}
-				// Ensure mutual exclusivity between Cyrillic Layer and Korean Input settings
-				findPreference<TwoStatePreference>("pref_enable_korean_input")?.setOnPreferenceChangeListener { _, newValue ->
-					val enable = newValue as Boolean
-					if (enable) {
-						// Turn off Cyrillic if being enabled
-						findPreference<TwoStatePreference>("pref_enable_cyrillic_layer")?.isChecked = false
-					}
-					true
-				}
-				findPreference<TwoStatePreference>("pref_enable_cyrillic_layer")?.setOnPreferenceChangeListener { _, newValue ->
-					val enable = newValue as Boolean
-					if (enable) {
-						findPreference<TwoStatePreference>("pref_enable_korean_input")?.isChecked = false
-					}
-					true
-				}
-				findPreference<Preference>("Reset")?.onPreferenceClickListener = Preference.OnPreferenceClickListener {
-					AlertDialog.Builder(context, R.style.AlertDialogTheme)
-						.setTitle("설정 초기화")
-						.setMessage("모든 설정을 기본값으로 되돌릴까요?")
-						.setIcon(android.R.drawable.ic_dialog_alert)
-						.setPositiveButton(android.R.string.yes, DialogInterface.OnClickListener { dialog, which ->
-							val sharedPreferences =
-								context.createDeviceProtectedStorageContext().getSharedPreferences(
-									"${context.packageName}_preferences",
-									Context.MODE_PRIVATE
-								)
-							sharedPreferences.edit { clear() }
-							setPreferencesFromResource(R.xml.preferences, rootKey)
-						})
-						.setNegativeButton(android.R.string.no, null)
-						.show()
-					true
-				}
-			}
-		}
-
-		/** Preferences that stay hidden no matter what the search shows. */
-		private fun isAlwaysHidden(preference: Preference): Boolean =
-			preference.key == "pref_show_toolbar" && !BuildConfig.DEBUG
-
-		fun filterPreferences(query: String?) {
-			val preferenceScreen = preferenceScreen
-			val lowerCaseQuery = query?.lowercase()?.trim()
-
-			// While searching, open the collapsed "고급" group so matches there are not hidden
-			// behind its expand row; collapse it again when the search is cleared.
-			findPreference<PreferenceGroup>("advanced")?.initialExpandedChildrenCount =
-				if (lowerCaseQuery.isNullOrEmpty()) 0 else Int.MAX_VALUE
-
-			for (i in 0 until preferenceScreen.preferenceCount) {
-				val preference = preferenceScreen.getPreference(i)
-				if (preference is PreferenceGroup) {
-					filterPreferenceGroup(preference, lowerCaseQuery)
-				} else {
-					filterPreference(preference, lowerCaseQuery)
-				}
-			}
-		}
-
-		private fun filterPreference(preference: Preference, query: String?): Boolean {
-			val title = preference.title?.toString()?.lowercase() ?: ""
-			val summary = preference.summary?.toString()?.lowercase() ?: ""
-			val visible = !isAlwaysHidden(preference) &&
-				(query.isNullOrEmpty() || title.contains(query) || summary.contains(query))
-			preference.isVisible = visible
-			return visible
-		}
-
-		private fun filterPreferenceGroup(preferenceGroup: PreferenceGroup, query: String?): Boolean {
-			var visible = false
-			for (i in 0 until preferenceGroup.preferenceCount) {
-				val preference = preferenceGroup.getPreference(i)
-				if (preference is PreferenceGroup) {
-					if (filterPreferenceGroup(preference, query)) {
-						visible = true
-					}
-				} else {
-					if (filterPreference(preference, query)) {
-						visible = true
-					}
-				}
-			}
-			preferenceGroup.isVisible = visible
-			return visible
-		}
+	companion object {
+		const val ARG_TITLE = "title"
 	}
 
 	class AboutFragment : PreferenceFragmentCompat() {
@@ -266,11 +115,11 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
 			}
 
 			findPreference<Preference>("about_github")?.setOnPreferenceClickListener {
-				val intent = Intent(
-					Intent.ACTION_VIEW,
-					"https://github.com/rickybrent/minimal-symlayer-keyboard".toUri()
-				)
-				startActivity(intent)
+				startActivity(Intent(Intent.ACTION_VIEW, "https://github.com/ZZANZU/minimal-keyboard-kr".toUri()))
+				true
+			}
+			findPreference<Preference>("about_upstream")?.setOnPreferenceClickListener {
+				startActivity(Intent(Intent.ACTION_VIEW, "https://github.com/rickybrent/minimal-symlayer-keyboard".toUri()))
 				true
 			}
 		}
@@ -282,6 +131,12 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
 					"Unicode License",
 					"https://github.com/Mange/emoji-data".toUri(),
 					R.raw.license_unicode
+				),
+				LicenseInfo(
+					"Noto Sans KR (Bold, Medium 일부 글자)",
+					"SIL Open Font License 1.1",
+					"https://fonts.google.com/noto/specimen/Noto+Sans+KR".toUri(),
+					R.raw.license_ofl
 				),
 				LicenseInfo(
 					"Material Symbols Icons",

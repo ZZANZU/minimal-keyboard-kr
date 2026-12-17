@@ -102,11 +102,26 @@ class SymbolAdapter(
         }
         holder.itemView.visibility = View.VISIBLE
         // Use the centralized mapping logic to get the display text
-        holder.textView.text = SymKeyMappings.getSymKeyDisplay(key.keyCode, service.deviceType)
+        val action = SymKeyMappings.getSymKeyDisplay(key.keyCode, service.deviceType)
+        val letter = keyLetter(key.keyCode)
+        holder.textView.text = if (letter != null && SymKeyMappings.getMapping(key.keyCode, service.deviceType) != null) {
+            // Small key letter on top, the Sym function large below: "W" over "↑".
+            android.text.SpannableStringBuilder().apply {
+                append(letter, android.text.style.RelativeSizeSpan(0.62f), android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                append("\n")
+                append(action)
+            }
+        } else action
         holder.itemView.setOnClickListener {
             onKeyPress(key.keyCode)
         }
     }
 
     override fun getItemCount(): Int = processedKeys.size
+
+    private fun keyLetter(keyCode: Int): String? = when (keyCode) {
+        in KeyEvent.KEYCODE_A..KeyEvent.KEYCODE_Z -> ('A' + (keyCode - KeyEvent.KEYCODE_A)).toString()
+        KeyEvent.KEYCODE_PERIOD -> "·"
+        else -> null
+    }
 }

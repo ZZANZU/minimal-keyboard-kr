@@ -1,0 +1,235 @@
+package io.github.rickybrent.minimal_symlayer_keyboard
+
+import android.content.Context
+import android.content.SharedPreferences
+import android.os.Bundle
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import android.widget.Toast
+import androidx.annotation.XmlRes
+import androidx.appcompat.app.AlertDialog
+import androidx.core.content.ContextCompat
+import androidx.core.content.edit
+import androidx.fragment.app.Fragment
+import androidx.preference.Preference
+import androidx.preference.PreferenceFragmentCompat
+import androidx.preference.TwoStatePreference
+
+/** Shared base: every settings screen reads and writes the device-protected preferences. */
+abstract class EinkPrefsFragment : PreferenceFragmentCompat() {
+	@get:XmlRes
+	abstract val xmlRes: Int
+
+	protected val store: DeviceProtectedPreferenceDataStore by lazy {
+		DeviceProtectedPreferenceDataStore(requireContext())
+	}
+
+	override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
+		preferenceManager.preferenceDataStore = store
+		setPreferencesFromResource(xmlRes, rootKey)
+		setup()
+	}
+
+	open fun setup() {}
+
+	protected fun devicePrefs(): SharedPreferences =
+		requireContext().createDeviceProtectedStorageContext()
+			.getSharedPreferences("${requireContext().packageName}_preferences", Context.MODE_PRIVATE)
+}
+
+class HomeFragment : EinkPrefsFragment() {
+	override val xmlRes = R.xml.preferences_home
+
+	private val modeListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+		if (key == PREF_KOREAN_MODE_ACTIVE) view?.post { refreshStatus() }
+	}
+
+	override fun setup() {
+		findPreference<TwoStatePreference>("pref_enable_korean_input")?.setOnPreferenceChangeListener { _, newValue ->
+			// Korean and Cyrillic share the right-Shift toggle; enabling one turns the other off.
+			if (newValue as Boolean) store.putBoolean("pref_enable_cyrillic_layer", false)
+			view?.post { refreshStatus() }
+			true
+		}
+	}
+
+	override fun onResume() {
+		super.onResume()
+		devicePrefs().registerOnSharedPreferenceChangeListener(modeListener)
+		// Values may have changed on another screen (e.g. enabling Cyrillic turns Korean off).
+		findPreference<TwoStatePreference>("pref_enable_korean_input")?.isChecked =
+			store.getBoolean("pref_enable_korean_input", true)
+		updateSummaries()
+		refreshStatus()
+	}
+
+	override fun onPause() {
+		super.onPause()
+		devicePrefs().unregisterOnSharedPreferenceChangeListener(modeListener)
+	}
+
+	fun refreshStatus() {
+		findPreference<StatusCardPreference>("status")?.refresh()
+	}
+
+	/** Show the current values on the menu rows, so the home screen tells you how things are set. */
+	private fun updateSummaries() {
+		fun onOff(key: String, def: Boolean) = if (store.getBoolean(key, def)) "켜짐" else "꺼짐"
+		findPreference<Preference>("nav_english")?.summary =
+			"자동 대문자 ${onOff("AutoCapitalize", true)} · 스페이스 두 번 마침표 ${onOff("DotSpace", true)}"
+
+		fun label(prefKey: String, entries: Int, values: Int): String {
+			val v = resources.getStringArray(values)
+			val e = resources.getStringArray(entries)
+			val i = v.indexOf(store.getString(prefKey, v.first())).coerceAtLeast(0)
+			return e[i]
+		}
+		val dot = label("pref_dotctrl_tap", R.array.dotctrl_tap_entries, R.array.dotctrl_tap_values)
+		val emoji = label("pref_emojimeta_tap", R.array.emojimeta_tap_entries, R.array.emojimeta_tap_values)
+		findPreference<Preference>("nav_special")?.summary = "점 키: $dot · 이모지 키: $emoji"
+	}
+}
+
+class SpecialKeysFragment : EinkPrefsFragment() {
+	override val xmlRes = R.xml.preferences_special
+}
+
+class EnglishFragment : EinkPrefsFragment() {
+	override val xmlRes = R.xml.preferences_english
+}
+
+class AdvancedFragment : EinkPrefsFragment() {
+	override val xmlRes = R.xml.preferences_advanced
+
+	override fun setup() {
+		if (BuildConfig.DEBUG) findPreference<Preference>("pref_show_toolbar")?.isVisible = true
+
+		findPreference<TwoStatePreference>("pref_enable_cyrillic_layer")?.setOnPreferenceChangeListener { _, newValue ->
+			if (newValue as Boolean && store.getBoolean("pref_enable_korean_input", true)) {
+				store.putBoolean("pref_enable_korean_input", false)
+				Toast.makeText(requireContext(), "러시아어를 켜서 한국어 입력이 꺼졌어요", Toast.LENGTH_SHORT).show()
+			}
+			true
+		}
+
+		findPreference<Preference>("Reset")?.setOnPreferenceClickListener {
+			AlertDialog.Builder(requireContext(), R.style.AlertDialogTheme)
+				.setTitle("설정 초기화")
+				.setMessage("모든 설정을 기본값으로 되돌릴까요?")
+				.setPositiveButton("초기화") { _, _ ->
+					devicePrefs().edit { clear() }
+					requireActivity().recreate()
+				}
+				.setNegativeButton("취소", null)
+				.show()
+			true
+		}
+	}
+}
+
+/**
+ * In-app cheat sheet: what each key does, as rows of "key cap → what happens".
+ * Built in code from data so it stays short and matches the current Sym layout setting.
+ */
+class UsageFragment : Fragment() {
+
+	private data class Section(val title: String, val rows: List<Pair<String, String>>, val note: String? = null)
+
+	private fun sections(rightHand: Boolean): List<Section> = listOf(
+		Section("한/영 전환", listOf(
+			"오른쪽 Shift 길게" to "한글 ↔ 영어 전환",
+			"오른쪽 Shift + Space" to "바로 전환",
+			"가 / A" to "화면 오른쪽 위에 지금 모드가 보여요",
+		)),
+		Section("한글 입력", listOf(
+			"Shift + 자음" to "쌍자음 ㄲ ㄸ ㅃ ㅆ ㅉ, 그리고 ㅒ ㅖ",
+			"Alt + 키" to "숫자·기호 (키 왼쪽 위의 글자)",
+			"Backspace" to "조합 중에는 자모를 하나씩 지워요",
+		), "한글 모드에서는 글자 키 길게 누르기로 기호가 나오지 않아요. Alt를 쓰세요."),
+		Section("Sym 키를 누른 채", if (rightHand) listOf(
+			"U H J K" to "방향키 ↑ ← ↓ →",
+			"O / L" to "줄 처음 / 줄 끝",
+			"Y / I" to "페이지 위 / 아래",
+			"X C V" to "잘라내기 · 복사 · 붙여넣기",
+			"Z" to "Tab",
+		) else listOf(
+			"W A S D" to "방향키 ↑ ← ↓ →",
+			"R / F" to "줄 처음 / 줄 끝",
+			"Q / E" to "페이지 위 / 아래",
+			"X C V" to "잘라내기 · 복사 · 붙여넣기",
+			"Z" to "Tab",
+		), "Sym을 두 번 빠르게 누르면 고정돼요. 커서를 여러 번 옮길 때 편해요."),
+		Section("이모지/0 키", listOf(
+			"짧게" to "이모지 선택창",
+			"길게 눌렀다 떼기" to "숫자 0",
+			"누른 채 + V" to "클립보드 기록",
+			"누른 채 + E S C B" to "이메일 · 문자 · 연락처 · 브라우저 앱",
+			"누른 채 + L P I" to "일정 · 음악 · 설정 앱",
+			"누른 채 + Enter" to "홈 화면",
+		), "이모지 선택창 위쪽 탭에서 클립보드와 Sym 키 보기로 바꿀 수 있어요."),
+		Section("마이크/점 키", listOf(
+			"짧게" to "마침표 .",
+			"길게 눌렀다 떼기" to "음성 입력",
+			"누른 채 + 키" to "Ctrl 단축키 (A 전체 선택, Z 실행 취소)",
+		)),
+		Section("Shift · Alt · Sym 공통", listOf(
+			"한 번" to "다음 글자 하나에만 적용",
+			"두 번 빠르게" to "고정 (다시 누르면 풀림)",
+			"누른 채 입력" to "손을 뗄 때까지 적용",
+		), "특수 키 동작은 기본 설정 기준이에요. '특수 키' 화면에서 바꿀 수 있어요."),
+	)
+
+	override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
+		val ctx = requireContext()
+		val dp = resources.displayMetrics.density
+		fun px(v: Int) = (v * dp).toInt()
+		val ink = ContextCompat.getColor(ctx, R.color.ink)
+
+		fun text(s: String, sp: Float, bold: Boolean = false) = (if (bold) EinkBoldText(ctx) else TextView(ctx)).apply {
+			text = s
+			setTextColor(ink)
+			setTextSize(TypedValue.COMPLEX_UNIT_SP, sp)
+			setLineSpacing(0f, 1.15f)
+		}
+
+		val rightHand = DeviceProtectedPreferenceDataStore(ctx).getBoolean("pref_mp01_right_hand_sym", false)
+		val column = LinearLayout(ctx).apply {
+			orientation = LinearLayout.VERTICAL
+			setPadding(px(20), px(8), px(16), px(32))
+		}
+		for (section in sections(rightHand)) {
+			column.addView(text(section.title, 17f, bold = true).apply { setPadding(0, px(22), 0, px(8)) })
+			column.addView(View(ctx).apply { setBackgroundColor(ink) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(2)))
+			for ((key, what) in section.rows) {
+				val row = LinearLayout(ctx).apply {
+					orientation = LinearLayout.HORIZONTAL
+					gravity = Gravity.CENTER_VERTICAL
+					setPadding(0, px(10), 0, 0)
+				}
+				val cap = text(key, 15f, bold = true).apply {
+					setBackgroundResource(R.drawable.eink_key)
+					gravity = Gravity.CENTER
+					minHeight = px(40)
+					setPadding(px(8), px(4), px(8), px(4))
+				}
+				row.addView(cap, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 2f))
+				row.addView(text(what, 17f).apply { setPadding(px(14), 0, 0, 0) },
+					LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 3f))
+				column.addView(row)
+			}
+			section.note?.let { column.addView(text(it, 15f).apply { setPadding(0, px(10), 0, 0) }) }
+		}
+		return ScrollView(ctx).apply {
+			setBackgroundColor(ContextCompat.getColor(ctx, R.color.paper))
+			isVerticalScrollBarEnabled = true
+			overScrollMode = View.OVER_SCROLL_NEVER
+			addView(column)
+		}
+	}
+}

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+	xmlns:app="http://schemas.android.com/apk/res-auto">
+	<PreferenceCategory android:title="이 키들은 누르는 방식마다 다른 기능을 해요">
+		<io.github.rickybrent.minimal_symlayer_keyboard.SpecialKeyPreference
+			app:key="pref_dotctrl"
+			app:title="마이크/점 키"
+			app:keyIcon="@drawable/ic_key_dotvoice"
+			app:tapEntries="@array/dotctrl_tap_entries"
+			app:tapValues="@array/dotctrl_tap_values"
+			app:longPressEntries="@array/dotctrl_long_press_entries"
+			app:longPressValues="@array/dotctrl_long_press_values"
+			app:holdEntries="@array/dotctrl_hold_entries"
+			app:holdValues="@array/dotctrl_hold_values" />
+
+		<io.github.rickybrent.minimal_symlayer_keyboard.SpecialKeyPreference
+			app:key="pref_emojimeta"
+			app:title="이모지/0 키"
+			app:keyIcon="@drawable/ic_key_emoji0"
+			app:tapEntries="@array/emojimeta_tap_entries"
+			app:tapValues="@array/emojimeta_tap_values"
+			app:longPressEntries="@array/emojimeta_long_press_entries"
+			app:longPressValues="@array/emojimeta_long_press_values"
+			app:holdEntries="@array/emojimeta_hold_entries"
+			app:holdValues="@array/emojimeta_hold_values" />
+	</PreferenceCategory>
+	<PreferenceCategory android:title="Sym 키">
+		<SwitchPreference
+			android:key="pref_mp01_right_hand_sym"
+			android:defaultValue="false"
+			android:title="Sym 방향키를 오른손 쪽으로"
+			android:summary="Sym + 방향키 위치를 왼쪽(WASD)에서 오른쪽(HJKL)으로 옮겨요"
+			/>
+	</PreferenceCategory>
+</PreferenceScreen>

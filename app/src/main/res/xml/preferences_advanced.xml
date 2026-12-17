@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+	xmlns:app="http://schemas.android.com/apk/res-auto">
+	<PreferenceCategory android:title="유럽 언어 문자">
+		<SwitchPreference
+			android:key="UseFirstLevel"
+			android:defaultValue="false"
+			android:title="여러 번 눌러 악센트 문자 입력 (유럽 언어)"
+			android:summary="영어 모드에서 같은 키(주로 모음)를 여러 번 눌러 é, ü 같은 문자를 입력해요"
+			/>
+		<ListPreference
+			android:key="FirstLevelTemplate"
+			android:dependency="UseFirstLevel"
+			android:defaultValue="fr-ext"
+			android:title="악센트 문자 언어"
+			android:summary="%s"
+			android:entries="@array/first_level_template"
+			android:entryValues="@array/first_level_template_values"
+			/>
+		<SwitchPreference
+			android:key="FirstLevelOnlyVowels"
+			android:dependency="UseFirstLevel"
+			android:defaultValue="false"
+			android:title="모음만"
+			android:summary="자음(ç, ß 등)은 여러 번 누르기에서 빼요"
+			/>
+		<SwitchPreference
+			android:key="pref_enable_ligatures"
+			android:title="합자 사용"
+			android:summary="'ae'를 'æ'처럼 글자를 자동으로 합쳐요"
+			android:defaultValue="false"
+			/>
+	</PreferenceCategory>
+	<PreferenceCategory android:title="러시아어">
+		<SwitchPreference
+			android:key="pref_enable_cyrillic_layer"
+			android:title="키릴 문자(러시아어) 레이어"
+			android:summary="오른쪽 Shift를 길게 눌러 전환해요. 켜면 한국어 입력이 꺼져요"
+			android:defaultValue="false"
+			/>
+	</PreferenceCategory>
+	<PreferenceCategory android:title="타이밍">
+		<SeekBarPreference
+			android:key="MultipressThreshold"
+			android:title="여러 번 누르기 간격 (ms)"
+			android:summary="같은 키를 이 시간 안에 다시 누르면 이어진 입력으로 봐요 (기본값: 750)"
+			android:defaultValue="750"
+			android:min="5"
+			android:max="3000"
+			app:showSeekBarValue="true"
+			/>
+		<SeekBarPreference
+			android:key="ModifierLockThreshold"
+			android:defaultValue="250"
+			android:title="보조키 고정 간격 (ms)"
+			android:summary="Shift·Alt 같은 보조키를 이 시간 안에 두 번 누르면 고정돼요 (기본값: 250)"
+			android:min="50"
+			android:max="1000"
+			app:showSeekBarValue="true"
+			/>
+		<SeekBarPreference
+			android:key="ModifierNextThreshold"
+			android:title="보조키 길게 누르기 기준 (ms)"
+			android:summary="보조키를 이 시간 이상 누르면 손을 뗄 때까지만 적용돼요 (기본값: 350)"
+			android:defaultValue="350"
+			android:min="50"
+			android:max="1000"
+			app:showSeekBarValue="true"
+			/>
+	</PreferenceCategory>
+	<PreferenceCategory android:title="기기 호환">
+		<SwitchPreference
+			android:key="override_alt_keys"
+			android:title="Alt 키 배치 보정"
+			android:summary="MP01 최신 업데이트에서 Alt 기호가 제대로 나오게 해요. 끄면 Alt 기호가 틀리게 나올 수 있어요"
+			android:defaultValue="true"
+			/>
+		<SwitchPreference
+			android:key="pref_show_toolbar"
+			android:defaultValue="false"
+			android:title="툴바 표시"
+			android:summary="[실험 기능] 보조키 상태를 보여주는 툴바를 표시해요"
+			android:visible="false"
+			/>
+	</PreferenceCategory>
+	<PreferenceCategory android:title="초기화">
+		<Preference
+			android:key="Reset"
+			android:title="기본값으로 초기화"
+			android:summary="모든 설정을 처음 상태로 되돌려요" />
+	</PreferenceCategory>
+</PreferenceScreen>
