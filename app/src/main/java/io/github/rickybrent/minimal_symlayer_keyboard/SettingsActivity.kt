@@ -183,9 +183,18 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
 			}
 		}
 
+		/** Preferences that stay hidden no matter what the search shows. */
+		private fun isAlwaysHidden(preference: Preference): Boolean =
+			preference.key == "pref_show_toolbar" && !BuildConfig.DEBUG
+
 		fun filterPreferences(query: String?) {
 			val preferenceScreen = preferenceScreen
 			val lowerCaseQuery = query?.lowercase()?.trim()
+
+			// While searching, open the collapsed "고급" group so matches there are not hidden
+			// behind its expand row; collapse it again when the search is cleared.
+			findPreference<PreferenceGroup>("advanced")?.initialExpandedChildrenCount =
+				if (lowerCaseQuery.isNullOrEmpty()) 0 else Int.MAX_VALUE
 
 			for (i in 0 until preferenceScreen.preferenceCount) {
 				val preference = preferenceScreen.getPreference(i)
@@ -198,9 +207,10 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
 		}
 
 		private fun filterPreference(preference: Preference, query: String?): Boolean {
-			val title = preference.title.toString().lowercase()
+			val title = preference.title?.toString()?.lowercase() ?: ""
 			val summary = preference.summary?.toString()?.lowercase() ?: ""
-			val visible = query.isNullOrEmpty() || title.contains(query) || summary.contains(query)
+			val visible = !isAlwaysHidden(preference) &&
+				(query.isNullOrEmpty() || title.contains(query) || summary.contains(query))
 			preference.isVisible = visible
 			return visible
 		}

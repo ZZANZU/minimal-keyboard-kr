@@ -123,7 +123,7 @@ td:first-child{font-weight:700;white-space:nowrap}
 <ul class="steps">
 <li><b>방법 1</b><span>오른쪽 <kbd>⇧</kbd>를 0.5초 이상 눌렀다 떼기</span></li>
 <li><b>방법 2</b><span>오른쪽 <kbd>⇧</kbd>를 누른 채 <kbd>Space</kbd></span></li>
-<li><b>확인</b><span>화면에 '한국' 또는 'ENG'가 잠깐 떠요</span></li>
+<li><b>확인</b><span>화면 오른쪽 위에 지금 모드가 항상 보여요. 한글은 '가', 영어는 'A'예요</span></li>
 </ul>
 </div>
 <div class="card">
@@ -149,7 +149,7 @@ td:first-child{font-weight:700;white-space:nowrap}
 <section class="band alt-band" id="settings">
 <div class="wrap">
 <h2>설정 항목</h2>
-<p>앱 목록에서 Minimal Keyboard KR을 열면 나오는 화면이에요. 대부분 기본값 그대로 써도 돼요.</p>
+<p>앱 목록에서 Minimal Keyboard KR을 열면 나오는 화면이에요. 위에서부터 중요한 순서로 놓여 있고, 자주 쓰지 않는 설정은 '고급'에 접혀 있어요. 검색하면 접힌 항목도 찾아져요.</p>
 <div class="scroll">
 <table class="stack">
 <thead><tr><th>항목</th><th>하는 일</th><th>한글 사용자에게</th></tr></thead>
@@ -257,16 +257,12 @@ const CARDS=[['· 마이크','마이크/점 키','dot'],['0 이모지','이모�
 document.getElementById('cards').innerHTML=CARDS.map(([c,t,id])=>`<div class="card"><span class="cap">${esc(c)}</span><h3>${esc(t)}</h3><ul class="steps">`+SPECIAL[id].d.map(([a,b])=>`<li><b>${esc(a)}</b><span>${esc(b)}</span></li>`).join('')+'</ul></div>').join('');
 
 const SET=[
-['자동 대문자','영어 문장의 첫 글자를 대문자로','영어에만 적용'],
-['스페이스 두 번으로 마침표','스페이스 두 번 → ". "','영어에만 적용'],
+['한국어 입력','한/영 전환을 쓸 수 있게 함. 항목 설명에 전환 방법이 적혀 있어요','켜둔 채로 두세요 (기본값 켜짐)'],
 ['특수 키','마이크/점 키, 이모지/0 키의 짧게·길게·누른 채 동작을 바꿈','예: 점 키를 짧게 누르면 음성 입력이 되게'],
-['추가 문자 (유럽 언어)','같은 키를 여러 번 눌러 é, ü 같은 문자 입력. 언어 템플릿, 모음만, 합자 사용 포함','필요 없으면 꺼둬도 돼요'],
-['키릴 문자(러시아어) 레이어','러시아어 자판','한국어 입력과 함께 켤 수 없어요'],
-['한국어 입력','한/영 전환 허용','켜둔 채로 두세요 (기본값 켜짐)'],
-['타이밍','여러 번 누르기, 보조키 고정·길게 누르기를 판단하는 시간(ms)','보조키가 원치 않게 고정되거나 풀리면 조절'],
-['오른손 방향키 배치','Sym 방향키를 WASD에서 HJKL 쪽으로 옮김','오른손으로 커서를 옮기고 싶을 때'],
-['Alt 키 배치 보정','MP01 최신 업데이트 이후 Alt 기호가 제대로 나오게 보정','켜둔 채로 두세요'],
-['기본값으로 초기화','모든 설정을 처음 상태로','']
+['Sym 방향키를 오른손 쪽으로','Sym 방향키를 WASD에서 HJKL 쪽으로 옮김','오른손으로 커서를 옮기고 싶을 때'],
+['영어 입력','자동 대문자, 스페이스 두 번으로 마침표','영어 모드에만 적용돼요'],
+['고급 (접혀 있음)','유럽 악센트 문자, 러시아어 레이어, 타이밍(ms), Alt 키 배치 보정','대부분 건드릴 필요 없어요. Alt 키 배치 보정은 켜둔 채로 두세요'],
+['기타','기본값으로 초기화, 앱 정보','']
 ];
 document.getElementById('set').innerHTML=SET.map(r=>'<tr>'+r.map(c=>`<td>${esc(c)}</td>`).join('')+'</tr>').join('');
 }

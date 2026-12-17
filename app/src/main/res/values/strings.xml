@@ -2,4 +2,6 @@
     <string name="app_name">Minimal Keyboard KR</string>
     <string name="ime_label">Minimal Keyboard KR</string>
     <string name="ime_settings">Minimal Keyboard KR 설정</string>
+    <!-- Overrides androidx.preference's "Advanced" expand row -->
+    <string name="expand_button_title">고급 설정 펼치기</string>
 </resources>

@@ -1,22 +1,16 @@
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
 	xmlns:app="http://schemas.android.com/apk/res-auto">
-	<PreferenceCategory android:title="일반">
+	<!-- Most important for Korean users first. -->
+	<PreferenceCategory android:title="한국어">
 		<SwitchPreference
-			android:key="AutoCapitalize"
+			android:key="pref_enable_korean_input"
+			android:title="한국어 입력"
+			android:summary="한/영 전환: 오른쪽 Shift를 0.5초 이상 눌렀다 떼거나, 오른쪽 Shift를 누른 채 Space. 화면 오른쪽 위에 지금 모드(가 / A)가 표시돼요"
 			android:defaultValue="true"
-			android:title="자동 대문자"
-			android:summary="영어 문장의 첫 글자를 대문자로 입력해요 (한글 모드에는 적용되지 않아요)"
-			app:widgetLayout="@layout/settings_widget_switch"
-			/>
-		<SwitchPreference
-			android:key="DotSpace"
-			android:defaultValue="true"
-			android:title="스페이스 두 번으로 마침표"
-			android:summary="스페이스를 두 번 연달아 누르면 '. '가 입력돼요 (영어 모드 전용)"
 			app:widgetLayout="@layout/settings_widget_switch"
 			/>
 	</PreferenceCategory>
-	<PreferenceCategory android:title="특수 키" >
+	<PreferenceCategory android:title="특수 키">
 		<Preference
 			app:summary="마이크/점 키와 이모지/0 키를 짧게 누를 때, 길게 누를 때, 누른 채 다른 키를 누를 때의 동작을 정해요."
 			app:selectable="false"/>
@@ -42,26 +36,54 @@
 			app:longPressValues="@array/emojimeta_long_press_values"
 			app:holdEntries="@array/emojimeta_hold_entries"
 			app:holdValues="@array/emojimeta_hold_values" />
+
+		<SwitchPreference
+			android:key="pref_mp01_right_hand_sym"
+			android:defaultValue="false"
+			android:title="Sym 방향키를 오른손 쪽으로"
+			android:summary="Sym + 방향키 위치를 왼쪽(WASD)에서 오른쪽(HJKL)으로 옮겨요"
+			app:widgetLayout="@layout/settings_widget_switch" />
 	</PreferenceCategory>
-	<PreferenceCategory android:title="추가 문자 (유럽 언어)">
+	<PreferenceCategory android:title="영어 입력">
+		<SwitchPreference
+			android:key="AutoCapitalize"
+			android:defaultValue="true"
+			android:title="자동 대문자"
+			android:summary="문장의 첫 글자를 대문자로 입력해요"
+			app:widgetLayout="@layout/settings_widget_switch"
+			/>
+		<SwitchPreference
+			android:key="DotSpace"
+			android:defaultValue="true"
+			android:title="스페이스 두 번으로 마침표"
+			android:summary="스페이스를 두 번 연달아 누르면 '. '가 입력돼요"
+			app:widgetLayout="@layout/settings_widget_switch"
+			/>
+	</PreferenceCategory>
+	<!-- Rarely needed settings start collapsed behind a "고급 설정 펼치기" row. -->
+	<PreferenceCategory
+		android:key="advanced"
+		android:title="고급"
+		app:initialExpandedChildrenCount="0">
 		<SwitchPreference
 			android:key="UseFirstLevel"
 			android:defaultValue="false"
-			android:title="여러 번 눌러 악센트 문자 입력"
-			android:summary="같은 키(주로 모음)를 여러 번 눌러 é, ü 같은 문자를 입력해요 (영어 모드 전용)"
-
+			android:title="여러 번 눌러 악센트 문자 입력 (유럽 언어)"
+			android:summary="영어 모드에서 같은 키(주로 모음)를 여러 번 눌러 é, ü 같은 문자를 입력해요"
 			app:widgetLayout="@layout/settings_widget_switch"
 			/>
 		<ListPreference
 			android:key="FirstLevelTemplate"
+			android:dependency="UseFirstLevel"
 			android:defaultValue="fr-ext"
-			android:title="언어 템플릿"
+			android:title="악센트 문자 언어"
 			android:summary="%s"
 			android:entries="@array/first_level_template"
 			android:entryValues="@array/first_level_template_values"
 			/>
 		<SwitchPreference
 			android:key="FirstLevelOnlyVowels"
+			android:dependency="UseFirstLevel"
 			android:defaultValue="false"
 			android:title="모음만"
 			android:summary="자음(ç, ß 등)은 여러 번 누르기에서 빼요"
@@ -77,23 +99,14 @@
 		<SwitchPreference
 			android:key="pref_enable_cyrillic_layer"
 			android:title="키릴 문자(러시아어) 레이어"
-			android:summary="오른쪽 Shift를 길게 눌러 전환해요. 한국어 입력과 함께 켤 수 없어요"
+			android:summary="오른쪽 Shift를 길게 눌러 전환해요. 켜면 한국어 입력이 꺼져요"
 			android:defaultValue="false"
 			app:widgetLayout="@layout/settings_widget_switch"
 			/>
-		<SwitchPreference
-			android:key="pref_enable_korean_input"
-			android:title="한국어 입력"
-			android:summary="오른쪽 Shift를 길게 누르거나 오른쪽 Shift+Space로 한/영 전환"
-			android:defaultValue="true"
-			app:widgetLayout="@layout/settings_widget_switch"
-			/>
-	</PreferenceCategory>
-	<PreferenceCategory android:title="타이밍">
 		<SeekBarPreference
 			android:key="MultipressThreshold"
 			android:title="여러 번 누르기 간격 (ms)"
-			android:summary="이 시간이 지나면 다음 누름을 새 입력으로 봐요 (기본값: 750)"
+			android:summary="같은 키를 이 시간 안에 다시 누르면 이어진 입력으로 봐요 (기본값: 750)"
 			android:defaultValue="750"
 			android:min="5"
 			android:max="3000"
@@ -117,14 +130,22 @@
 			android:max="1000"
 			app:showSeekBarValue="true"
 			/>
+		<SwitchPreference
+			android:key="override_alt_keys"
+			android:title="Alt 키 배치 보정"
+			android:summary="MP01 최신 업데이트에서 Alt 기호가 제대로 나오게 해요. 끄면 Alt 기호가 틀리게 나올 수 있어요"
+			android:defaultValue="true"
+			app:widgetLayout="@layout/settings_widget_switch"
+			/>
+		<SwitchPreference
+			android:key="pref_show_toolbar"
+			android:defaultValue="false"
+			android:title="툴바 표시"
+			android:summary="[실험 기능] 보조키 상태를 보여주는 툴바를 표시해요"
+			android:visible="false"
+			app:widgetLayout="@layout/settings_widget_switch" />
 	</PreferenceCategory>
 	<PreferenceCategory android:title="기타">
-		<SwitchPreference
-			android:key="pref_mp01_right_hand_sym"
-			android:defaultValue="false"
-			android:title="오른손 방향키 배치"
-			android:summary="Sym 방향키를 WASD에서 키보드 오른쪽(HJKL)으로 옮겨요"
-			app:widgetLayout="@layout/settings_widget_switch" />
 		<Preference
 			android:key="Reset"
 			android:title="기본값으로 초기화"
@@ -132,19 +153,5 @@
 		<Preference
 			android:title="앱 정보"
 			app:fragment="io.github.rickybrent.minimal_symlayer_keyboard.SettingsActivity$AboutFragment" />
-		<SwitchPreference
-				android:key="pref_show_toolbar"
-				android:defaultValue="false"
-				android:title="툴바 표시"
-				android:summary="[실험 기능] 보조키 상태를 보여주는 툴바를 표시해요"
-				android:visible="false"
-				app:widgetLayout="@layout/settings_widget_switch" />
-		<SwitchPreference
-			android:key="override_alt_keys"
-			android:title="Alt 키 배치 보정"
-			android:summary="[실험 기능] 기기의 Alt 키 배치를 이 앱의 배치로 대체해요. MP01 최신 업데이트에서는 켜둬야 해요"
-			android:defaultValue="true"
-			app:widgetLayout="@layout/settings_widget_switch"
-			/>
 	</PreferenceCategory>
 </PreferenceScreen>
