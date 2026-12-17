@@ -40,7 +40,15 @@
 키별 기능은 키보드 그림이 들어간 안내 페이지 [docs/guide/index.html](docs/guide/index.html)에 정리돼 있습니다. 내려받아 브라우저로 열면 됩니다.
 
 ## 설치
-직접 빌드해서 설치합니다. JDK 17과 Android SDK(platform 34)가 필요합니다.
+1. [Releases](https://github.com/ZZANZU/minimal-keyboard-kr/releases/latest)에서 `minimal-keyboard-kr-<버전>.apk`를 내려받습니다.
+2. 폰에서 APK를 열어 설치합니다. 처음이면 파일을 연 앱(브라우저, 파일 앱 등)에 "출처를 알 수 없는 앱 설치"를 허용해야 합니다.
+3. 설정 → 시스템 → 키보드 → 화상 키보드 관리에서 **Minimal Keyboard KR**을 켜고 기본 키보드로 선택합니다.
+4. 앱을 열면 첫 화면에서 키보드 상태와 지금 입력 모드를 확인할 수 있습니다.
+
+원본 Minimal SymLayer Keyboard와 패키지 ID가 달라서 함께 설치해도 됩니다.
+
+### 직접 빌드하기
+JDK 17과 Android SDK(platform 34)가 필요합니다.
 
 ```sh
 ./gradlew assembleRelease
@@ -49,7 +57,7 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 
 `adb install`이 `INSTALL_FAILED_VERIFICATION_FAILURE`로 실패하면 폰의 개발자 옵션에서 "USB를 통해 설치된 앱 확인"을 끄고 다시 시도하세요.
 
-설치한 뒤에는 설정 → 시스템 → 키보드 → 화상 키보드 관리에서 **Minimal Keyboard KR**을 켜고 기본 키보드로 선택합니다.
+직접 빌드한 APK는 내 컴퓨터의 서명 키로 서명되기 때문에, Releases의 APK로 설치한 앱 위에 덮어 설치할 수 없습니다. 이럴 때는 기존 앱을 지우고 설치하세요.
 
 ## 테스트
 한글 조합 로직은 기기 없이 단위 테스트로 확인할 수 있습니다.
