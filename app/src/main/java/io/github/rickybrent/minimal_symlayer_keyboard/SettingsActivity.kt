@@ -52,7 +52,7 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
 
 		settingsFilter = findViewById(R.id.settings_filter)
 		val filterActionButton = findViewById<ImageView>(R.id.filter_action_button)
-		settingsFilter.hint = "Filter settings..."
+		settingsFilter.hint = "설정 검색..."
 
 		settingsFilter.addTextChangedListener(object : TextWatcher {
 			override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
@@ -100,13 +100,13 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
 
 	private fun showEnableImeDialog() {
 		AlertDialog.Builder(this, R.style.AlertDialogTheme)
-			.setTitle("Enable Keyboard")
-			.setMessage("${getString(R.string.app_name)} is not enabled. Please enable it in the settings to use it.")
-			.setPositiveButton("Enable") { _, _ ->
+			.setTitle("키보드 활성화")
+			.setMessage("${getString(R.string.app_name)}이(가) 활성화되어 있지 않아요. 사용하려면 설정에서 켜 주세요.")
+			.setPositiveButton("활성화") { _, _ ->
 				val intent = Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)
 				startActivity(intent)
 			}
-			.setNegativeButton("Cancel", null)
+			.setNegativeButton("취소", null)
 			.show()
 	}
 
@@ -164,8 +164,8 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
 				}
 				findPreference<Preference>("Reset")?.onPreferenceClickListener = Preference.OnPreferenceClickListener {
 					AlertDialog.Builder(context, R.style.AlertDialogTheme)
-						.setTitle("Reset settings")
-						.setMessage("Do you really want to reset all the settings to their default value?")
+						.setTitle("설정 초기화")
+						.setMessage("모든 설정을 기본값으로 되돌릴까요?")
 						.setIcon(android.R.drawable.ic_dialog_alert)
 						.setPositiveButton(android.R.string.yes, DialogInterface.OnClickListener { dialog, which ->
 							val sharedPreferences =
@@ -240,13 +240,13 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
 					requireActivity().packageName,
 					0
 				).versionName
-				findPreference<Preference>("about_version")?.summary = "Version $version"
+				findPreference<Preference>("about_version")?.summary = "버전 $version"
 			} catch (e: Exception) {
-				findPreference<Preference>("about_version")?.summary = "Version not available"
+				findPreference<Preference>("about_version")?.summary = "버전 정보 없음"
 			}
 
 			findPreference<Preference>("about_main_license")?.setOnPreferenceClickListener {
-				showLicenseTextDialog("Application License", R.raw.license_gpl)
+				showLicenseTextDialog("앱 라이선스", R.raw.license_gpl)
 				true
 			}
 
@@ -287,7 +287,7 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
 				licenses.map { "${it.componentName} - ${it.licenseName}" }.toTypedArray()
 
 			AlertDialog.Builder(requireContext(), R.style.AlertDialogTheme)
-				.setTitle("Third-Party Licenses")
+				.setTitle("오픈소스 라이선스")
 				.setItems(licenseDisplayNames) { _, which ->
 					val selectedLicense = licenses[which]
 					showLicenseTextDialog(selectedLicense.componentName, selectedLicense.resourceId)
@@ -300,7 +300,7 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
 			val licenseText = try {
 				resources.openRawResource(resourceId).bufferedReader().use { it.readText() }
 			} catch (e: Exception) {
-				"Could not load license."
+				"라이선스를 불러오지 못했어요."
 			}
 
 			AlertDialog.Builder(requireContext(), R.style.AlertDialogTheme)

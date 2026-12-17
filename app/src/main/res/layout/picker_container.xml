@@ -35,7 +35,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:hint="Search emojis..." />
+            android:hint="이모지 검색..." />
         <TextView
             android:id="@+id/picker_title"
             android:layout_width="0dp"
@@ -43,7 +43,7 @@
             android:layout_height="wrap_content"
             android:layout_gravity="center"
             android:gravity="center"
-            android:text="Sym Layer View"
+            android:text="Sym 레이어 보기"
             android:visibility="gone"
             />
         <ImageButton
@@ -83,7 +83,7 @@
         android:layout_height="wrap_content"
         android:layout_gravity="center"
         android:gravity="center_vertical"
-        android:text="Clipboard is empty"
+        android:text="클립보드가 비어 있어요"
         android:paddingBottom="85dp"
         />
 </LinearLayout>

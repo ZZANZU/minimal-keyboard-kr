@@ -1,29 +1,29 @@
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
 	xmlns:app="http://schemas.android.com/apk/res-auto">
-	<PreferenceCategory android:title="General">
+	<PreferenceCategory android:title="일반">
 		<SwitchPreference
 			android:key="AutoCapitalize"
 			android:defaultValue="true"
-			android:title="Auto-capitalize"
-			android:summary="Start the first word of a sentence with a capital letter"
+			android:title="자동 대문자"
+			android:summary="영어 문장의 첫 글자를 대문자로 입력해요 (한글 모드에는 적용되지 않아요)"
 			app:widgetLayout="@layout/settings_widget_switch"
 			/>
 		<SwitchPreference
 			android:key="DotSpace"
 			android:defaultValue="true"
-			android:title="Period with double-space"
-			android:summary="Type two spaces in sequence to create a period"
+			android:title="스페이스 두 번으로 마침표"
+			android:summary="스페이스를 두 번 연달아 누르면 '. '가 입력돼요 (영어 모드 전용)"
 			app:widgetLayout="@layout/settings_widget_switch"
 			/>
 	</PreferenceCategory>
-	<PreferenceCategory android:title="Special Keys" >
+	<PreferenceCategory android:title="특수 키" >
 		<Preference
-			app:summary="Assign actions for tap, long press, and hold + key combinations for certain keys."
+			app:summary="마이크/점 키와 이모지/0 키를 짧게 누를 때, 길게 누를 때, 누른 채 다른 키를 누를 때의 동작을 정해요."
 			app:selectable="false"/>
 
 		<io.github.rickybrent.minimal_symlayer_keyboard.SpecialKeyPreference
 			app:key="pref_dotctrl"
-			app:title="Mic/Period"
+			app:title="마이크/점 키"
 			app:keyIcon="@drawable/ic_key_dotvoice"
 			app:tapEntries="@array/dotctrl_tap_entries"
 			app:tapValues="@array/dotctrl_tap_values"
@@ -34,7 +34,7 @@
 
 		<io.github.rickybrent.minimal_symlayer_keyboard.SpecialKeyPreference
 			app:key="pref_emojimeta"
-			app:title="Emoji/0"
+			app:title="이모지/0 키"
 			app:keyIcon="@drawable/ic_key_emoji0"
 			app:tapEntries="@array/emojimeta_tap_entries"
 			app:tapValues="@array/emojimeta_tap_values"
@@ -43,19 +43,19 @@
 			app:holdEntries="@array/emojimeta_hold_entries"
 			app:holdValues="@array/emojimeta_hold_values" />
 	</PreferenceCategory>
-	<PreferenceCategory android:title="Additional characters">
+	<PreferenceCategory android:title="추가 문자 (유럽 언어)">
 		<SwitchPreference
 			android:key="UseFirstLevel"
 			android:defaultValue="false"
-			android:title="Enable"
-			android:summary="Enable accented characters by multipressing (mostly) vowels"
+			android:title="여러 번 눌러 악센트 문자 입력"
+			android:summary="같은 키(주로 모음)를 여러 번 눌러 é, ü 같은 문자를 입력해요 (영어 모드 전용)"
 
 			app:widgetLayout="@layout/settings_widget_switch"
 			/>
 		<ListPreference
 			android:key="FirstLevelTemplate"
 			android:defaultValue="fr-ext"
-			android:title="Template"
+			android:title="언어 템플릿"
 			android:summary="%s"
 			android:entries="@array/first_level_template"
 			android:entryValues="@array/first_level_template_values"
@@ -63,37 +63,37 @@
 		<SwitchPreference
 			android:key="FirstLevelOnlyVowels"
 			android:defaultValue="false"
-			android:title="Only vowels"
-			android:summary="Disable multipress for consonants (like ç or ß)"
+			android:title="모음만"
+			android:summary="자음(ç, ß 등)은 여러 번 누르기에서 빼요"
 			app:widgetLayout="@layout/settings_widget_switch"
 			/>
 		<SwitchPreference
 			android:key="pref_enable_ligatures"
-			android:title="Enable ligatures"
-			android:summary="Automatically combine characters like 'ae' into 'æ'"
+			android:title="합자 사용"
+			android:summary="'ae'를 'æ'처럼 글자를 자동으로 합쳐요"
 			android:defaultValue="false"
 			app:widgetLayout="@layout/settings_widget_switch"
 			/>
 		<SwitchPreference
 			android:key="pref_enable_cyrillic_layer"
-			android:title="Enable Cyrillic Layer"
-			android:summary="Long press right-shift to toggle Cyrillic layer"
+			android:title="키릴 문자(러시아어) 레이어"
+			android:summary="오른쪽 Shift를 길게 눌러 전환해요. 한국어 입력과 함께 켤 수 없어요"
 			android:defaultValue="false"
 			app:widgetLayout="@layout/settings_widget_switch"
 			/>
 		<SwitchPreference
 			android:key="pref_enable_korean_input"
-			android:title="Enable Korean Input"
-			android:summary="Long press right-shift to toggle Korean Input"
+			android:title="한국어 입력"
+			android:summary="오른쪽 Shift를 길게 누르거나 오른쪽 Shift+Space로 한/영 전환"
 			android:defaultValue="true"
 			app:widgetLayout="@layout/settings_widget_switch"
 			/>
 	</PreferenceCategory>
-	<PreferenceCategory android:title="Timing">
+	<PreferenceCategory android:title="타이밍">
 		<SeekBarPreference
 			android:key="MultipressThreshold"
-			android:title="Multipress threshold (ms)"
-			android:summary="The time after which the next press is considered separate (default: 750)"
+			android:title="여러 번 누르기 간격 (ms)"
+			android:summary="이 시간이 지나면 다음 누름을 새 입력으로 봐요 (기본값: 750)"
 			android:defaultValue="750"
 			android:min="5"
 			android:max="3000"
@@ -102,47 +102,47 @@
 		<SeekBarPreference
 			android:key="ModifierLockThreshold"
 			android:defaultValue="250"
-			android:title="Modifier lock threshold (ms)"
-			android:summary="The maximum time of a double press needed to lock a modifier (default: 250)"
+			android:title="보조키 고정 간격 (ms)"
+			android:summary="Shift·Alt 같은 보조키를 이 시간 안에 두 번 누르면 고정돼요 (기본값: 250)"
 			android:min="50"
 			android:max="1000"
 			app:showSeekBarValue="true"
 			/>
 		<SeekBarPreference
 			android:key="ModifierNextThreshold"
-			android:title="Modifier long press threshold (ms)"
-			android:summary="The minimum time of a long press needed to apply the modifier until it is released (default: 350)"
+			android:title="보조키 길게 누르기 기준 (ms)"
+			android:summary="보조키를 이 시간 이상 누르면 손을 뗄 때까지만 적용돼요 (기본값: 350)"
 			android:defaultValue="350"
 			android:min="50"
 			android:max="1000"
 			app:showSeekBarValue="true"
 			/>
 	</PreferenceCategory>
-	<PreferenceCategory android:title="Other">
+	<PreferenceCategory android:title="기타">
 		<SwitchPreference
 			android:key="pref_mp01_right_hand_sym"
 			android:defaultValue="false"
-			android:title="Right Handed Navigation Cluster"
-			android:summary="Move the navigation cluster keys to the right side of the keyboard"
+			android:title="오른손 방향키 배치"
+			android:summary="Sym 방향키를 WASD에서 키보드 오른쪽(HJKL)으로 옮겨요"
 			app:widgetLayout="@layout/settings_widget_switch" />
 		<Preference
 			android:key="Reset"
-			android:title="Reset to defaults"
+			android:title="기본값으로 초기화"
 			/>
 		<Preference
-			android:title="About"
+			android:title="앱 정보"
 			app:fragment="io.github.rickybrent.minimal_symlayer_keyboard.SettingsActivity$AboutFragment" />
 		<SwitchPreference
 				android:key="pref_show_toolbar"
 				android:defaultValue="false"
-				android:title="Show Toolbar"
-				android:summary="[Experimental] Show a toolbar with the modifier status."
+				android:title="툴바 표시"
+				android:summary="[실험 기능] 보조키 상태를 보여주는 툴바를 표시해요"
 				android:visible="false"
 				app:widgetLayout="@layout/settings_widget_switch" />
 		<SwitchPreference
 			android:key="override_alt_keys"
-			android:title="Override Alt Key Map"
-			android:summary="[Experimental] Override the device alt key map. Needed for latest MP01 OTA."
+			android:title="Alt 키 배치 보정"
+			android:summary="[실험 기능] 기기의 Alt 키 배치를 이 앱의 배치로 대체해요. MP01 최신 업데이트에서는 켜둬야 해요"
 			android:defaultValue="true"
 			app:widgetLayout="@layout/settings_widget_switch"
 			/>

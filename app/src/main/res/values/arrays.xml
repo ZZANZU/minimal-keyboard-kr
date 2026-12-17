@@ -1,15 +1,15 @@
 <resources>
 	<string-array name="first_level_template">
-		<item>French</item>
-		<item>Spanish</item>
-		<item>German</item>
-		<item>Portuguese</item>
-		<item>Hungarian-German</item>
-		<item>Polish</item>
-		<item>French+ES/DE/PT</item>
-		<item>Danish-Norwegian</item>
-		<item>Swedish-Finnish</item>
-		<item>Romanian</item>
+		<item>프랑스어</item>
+		<item>스페인어</item>
+		<item>독일어</item>
+		<item>포르투갈어</item>
+		<item>헝가리어·독일어</item>
+		<item>폴란드어</item>
+		<item>프랑스어+스페인어/독일어/포르투갈어</item>
+		<item>덴마크어·노르웨이어</item>
+		<item>스웨덴어·핀란드어</item>
+		<item>루마니아어</item>
 		<item>áàâäã</item>
 		<item>àáâäã</item>
 	</string-array>
@@ -28,8 +28,8 @@
 		<item>order2</item>
 	</string-array>
 	<string-array name="dotctrl_tap_entries">
-		<item>Period</item>
-		<item>Voice to Text</item>
+		<item>마침표 (.)</item>
+		<item>음성 입력</item>
 		<item>—</item>
 	</string-array>
 	<string-array name="dotctrl_tap_values">
@@ -38,8 +38,8 @@
 		<item>none</item>
 	</string-array>
 	<string-array name="dotctrl_long_press_entries">
-		<item>Voice to Text</item>
-		<item>Period</item>
+		<item>음성 입력</item>
+		<item>마침표 (.)</item>
 		<item>—</item>
 	</string-array>
 	<string-array name="dotctrl_long_press_values">
@@ -48,7 +48,7 @@
 		<item>none</item>
 	</string-array>
 	<string-array name="dotctrl_hold_entries">
-		<item>Control + [Key]</item>
+		<item>Ctrl + [키]</item>
 		<item>—</item>
 	</string-array>
 	<string-array name="dotctrl_hold_values">
@@ -57,8 +57,8 @@
 	</string-array>
 
 	<string-array name="emojimeta_tap_entries">
-		<item>Emoji Select Popup</item>
-		<item>Zero</item>
+		<item>이모지 선택창</item>
+		<item>숫자 0</item>
 		<item>—</item>
 	</string-array>
 	<string-array name="emojimeta_tap_values">
@@ -67,8 +67,8 @@
 		<item>none</item>
 	</string-array>
 	<string-array name="emojimeta_long_press_entries">
-		<item>Zero</item>
-		<item>Emoji Select Popup</item>
+		<item>숫자 0</item>
+		<item>이모지 선택창</item>
 		<item>—</item>
 	</string-array>
 	<string-array name="emojimeta_long_press_values">
@@ -77,7 +77,7 @@
 		<item>none</item>
 	</string-array>
 	<string-array name="emojimeta_hold_entries">
-		<item>Meta layer + [Key]</item>
+		<item>Meta 레이어 + [키] (앱 실행 단축키 등)</item>
 		<item>—</item>
 	</string-array>
 	<string-array name="emojimeta_hold_values">
@@ -93,14 +93,14 @@
 	</string-array>
 	<string-array name="shiftright_long_press_entries">
 		<item>—</item>
-		<item>Cyrillic layer (Toggle)</item>
+		<item>키릴 문자 레이어 전환</item>
 	</string-array>
 	<string-array name="shiftright_long_press_values">
 		<item>none</item>
 		<item>cyrillic</item>
 	</string-array>
 	<string-array name="shiftright_hold_entries">
-		<item>Shift + [Key]</item>
+		<item>Shift + [키]</item>
 	</string-array>
 	<string-array name="shiftright_hold_values">
 		<item>shift</item>

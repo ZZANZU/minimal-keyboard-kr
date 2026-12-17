@@ -1197,8 +1197,8 @@ class InputMethodService : AndroidInputMethodService() {
 		if (voiceImeId != null) {
 			imm.setInputMethod(token, voiceImeId)
 		} else {
-			Log.w(this.packageName,"No voice IME found.")
-			Toast.makeText(this, "No voice IME found.", Toast.LENGTH_SHORT).show()
+			Log.w(this.packageName,"음성 입력기를 찾을 수 없어요.")
+			Toast.makeText(this, "음성 입력기를 찾을 수 없어요.", Toast.LENGTH_SHORT).show()
 		}
 	}
 
