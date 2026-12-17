@@ -85,7 +85,7 @@
 			android:key="pref_enable_korean_input"
 			android:title="Enable Korean Input"
 			android:summary="Long press right-shift to toggle Korean Input"
-			android:defaultValue="false"
+			android:defaultValue="true"
 			app:widgetLayout="@layout/settings_widget_switch"
 			/>
 	</PreferenceCategory>
