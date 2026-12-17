@@ -215,13 +215,15 @@ class InputMethodService : AndroidInputMethodService() {
 	private var lastCaps = false
 	private var lastCyrillicLayer = false
 	private var lastKorean = false
-	private var lastInputViewActive = false
+	private var lastInputStarted = false
 
 	private var cyrillicLayerToggleEnabled = false
 
 	private var autoCapitalize = false
 	private var showToolbar = false
 	private var isInputViewActive = false
+	/** A text field is connected (true even when the system shows no input view, e.g. hardware-keyboard-only apps). */
+	private var isInputStarted = false
 
 	enum class DeviceType(val source: Int) {
 		TITAN(InputDevice.SOURCE_KEYBOARD),
@@ -342,6 +344,7 @@ class InputMethodService : AndroidInputMethodService() {
 
 	override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {
 		super.onStartInput(attribute, restarting)
+		isInputStarted = true
 
 		updateFromPreferences()
 
@@ -351,12 +354,19 @@ class InputMethodService : AndroidInputMethodService() {
 		if(!sym.get()) {
 			updateAutoCapitalization()
 		}
+		updateStatusIconIfNeeded()
 	}
 
 	/**
 	 * Reset the shift/caps state when the InputView is closed and update the icons.
 	 * Prevents auto-caps's icon from appearing when no text input is active.
 	 */
+	override fun onFinishInput() {
+		super.onFinishInput()
+		isInputStarted = false
+		updateStatusIconIfNeeded()
+	}
+
 	override fun onFinishInputView(finishingInput: Boolean) {
 		super.onFinishInputView(finishingInput)
 		isInputViewActive = false
@@ -989,7 +999,7 @@ class InputMethodService : AndroidInputMethodService() {
 		val metaState = emojiMeta.get()
 		val cyrillicState = cyrillicLayer.isActive()
 		val koreanState = koreanInput.isActive()
-		if(force || symState != lastSym || altState != lastAlt || shiftState != lastShift || capsState != lastCaps || ctrlState != lastDotCtrl || metaState != lastEmojiMeta || cyrillicState != lastCyrillicLayer || koreanState != lastKorean || isInputViewActive != lastInputViewActive) {
+		if(force || symState != lastSym || altState != lastAlt || shiftState != lastShift || capsState != lastCaps || ctrlState != lastDotCtrl || metaState != lastEmojiMeta || cyrillicState != lastCyrillicLayer || koreanState != lastKorean || isInputStarted != lastInputStarted) {
 			if(sym.get()) {
 				if (shift.get()) {
 					showStatusIcon(R.drawable.symshift)
@@ -1005,7 +1015,7 @@ class InputMethodService : AndroidInputMethodService() {
 					showStatusIcon(if (alt.get()) R.drawable.cyrillicshiftalt else R.drawable.cyrillicshift)
 				else
 					showStatusIcon(if (alt.get()) R.drawable.cyrillicalt else R.drawable.cyrillic)
-			} else if(koreanState && !alt.get()) {
+			} else if(koreanState && !alt.get() && isInputStarted) {
 				// Always show the input language while typing: 가, or 까 when Shift gives tensed consonants
 				showStatusIcon(if (shift.get()) R.drawable.koreanshift else R.drawable.korean)
 			} else if(alt.get()) {
@@ -1014,7 +1024,7 @@ class InputMethodService : AndroidInputMethodService() {
 				showStatusIcon(if(shift.isLocked()) R.drawable.shiftlock else R.drawable.shift)
 			} else if(caps.get()) {
 				showStatusIcon(if(caps.isLocked()) R.drawable.capslock else R.drawable.caps)
-			} else if(koreanInputToggleEnabled && isInputViewActive) {
+			} else if(koreanInputToggleEnabled && isInputStarted) {
 				// English mode with Korean available: show "A" so the current language is never a guess
 				showStatusIcon(R.drawable.english)
 			} else {
@@ -1022,7 +1032,7 @@ class InputMethodService : AndroidInputMethodService() {
 			}
 		}
 		lastKorean = koreanState
-		lastInputViewActive = isInputViewActive
+		lastInputStarted = isInputStarted
 		lastShift = shiftState
 		lastAlt = altState
 		lastSym = symState
