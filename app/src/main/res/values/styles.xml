@@ -25,6 +25,12 @@
         <item name="android:textColor">@color/eink_text</item>
         <item name="android:lineSpacingMultiplier">1.15</item>
     </style>
+    <style name="Eink.DisabledNote">
+        <item name="android:textSize">15sp</item>
+        <item name="android:fontFamily">@font/kr_medium</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:textColor">@color/ink</item>
+    </style>
     <style name="Eink.Button">
         <item name="android:background">@drawable/eink_button</item>
         <item name="android:textColor">@color/eink_button_text</item>

@@ -29,6 +29,14 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp" />
+
+        <!-- Shown only while the row is disabled; see DisabledNote. -->
+        <io.github.rickybrent.minimal_symlayer_keyboard.DisabledNote
+            style="@style/Eink.DisabledNote"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="⊘ 위 설정을 켜야 바꿀 수 있어요" />
     </LinearLayout>
 
     <LinearLayout
