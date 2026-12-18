@@ -44,25 +44,25 @@ class StatusCardPreference(context: Context, attrs: AttributeSet?) : Preference(
 		when (state) {
 			State.DISABLED -> {
 				title.text = "키보드가 꺼져 있어요"
-				body.text = "시스템 설정에서 Minimal Keyboard KR을 켜야 쓸 수 있어요."
-				action.text = "키보드 켜기"
+				body.text = "설정에서 켜야 쓸 수 있어요."
+				action.text = "켜러 가기"
 				action.setOnClickListener {
 					context.startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 				}
 			}
 			State.NOT_DEFAULT -> {
-				title.text = "다른 키보드를 쓰고 있어요"
-				body.text = "Minimal Keyboard KR을 기본 키보드로 고르세요."
-				action.text = "기본 키보드 고르기"
+				title.text = "다른 키보드가 선택돼 있어요"
+				body.text = "이 키보드로 바꿔야 한글이 쳐져요."
+				action.text = "키보드 바꾸기"
 				action.setOnClickListener {
 					(context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).showInputMethodPicker()
 				}
 			}
 			State.READY -> {
-				title.text = "키보드를 쓰고 있어요"
-				body.text = "Minimal Keyboard KR이 기본 키보드예요."
+				title.text = "Minimal Keyboard KR 사용 중"
 			}
 		}
+		body.visibility = if (state == State.READY) View.GONE else View.VISIBLE
 		action.visibility = if (state == State.READY) View.GONE else View.VISIBLE
 		tryField.visibility = if (state == State.READY) View.VISIBLE else View.GONE
 
@@ -72,7 +72,9 @@ class StatusCardPreference(context: Context, attrs: AttributeSet?) : Preference(
 		val korean = prefs.getBoolean(PREF_KOREAN_MODE_ACTIVE, false)
 		v.findViewById<TextView>(R.id.status_mode_badge).text = if (korean) "가" else "A"
 		v.findViewById<TextView>(R.id.status_mode_text).text =
-			if (korean) "지금 입력 모드: 한글" else "지금 입력 모드: 영어"
+			if (korean) "한글로 입력 중" else "영어로 입력 중"
+		v.findViewById<TextView>(R.id.status_mode_hint).text =
+			if (korean) "오른쪽 Shift를 길게 누르면\n영어로 바뀌어요" else "오른쪽 Shift를 길게 누르면\n한글로 바뀌어요"
 	}
 
 	/** Re-read the keyboard state (after returning from system settings or the picker). */

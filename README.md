@@ -54,7 +54,7 @@
 1. [Releases](https://github.com/ZZANZU/minimal-keyboard-kr/releases/latest)에서 `minimal-keyboard-kr-<버전>.apk`를 내려받습니다.
 2. 폰에서 APK를 열어 설치합니다. 처음이면 파일을 연 앱(브라우저, 파일 앱 등)에 "출처를 알 수 없는 앱 설치"를 허용해야 합니다.
 3. 설정 → 시스템 → 키보드 → 화상 키보드 관리에서 **Minimal Keyboard KR**을 켜고 기본 키보드로 선택합니다.
-4. 앱을 열면 첫 화면에서 키보드 상태와 지금 입력 모드를 확인할 수 있습니다.
+4. 앱을 열면 첫 화면에서 키보드가 켜져 있는지, 지금 한글인지 영어인지 볼 수 있습니다.
 
 원본 Minimal SymLayer Keyboard와 패키지 ID가 달라서 함께 설치해도 됩니다.
 
