@@ -142,6 +142,52 @@ class SpecialKeysFragment : EinkPrefsFragment() {
 	override val xmlRes = R.xml.preferences_special
 }
 
+/** 앱 바로 실행: pick an app for each emoji key + letter. */
+class AppShortcutsFragment : EinkPrefsFragment() {
+	override val xmlRes = R.xml.preferences_app_shortcuts
+
+	override fun setup() {
+		val category = findPreference<androidx.preference.PreferenceCategory>("cat_apps") ?: return
+		for (letter in AppShortcuts.ASSIGNABLE) {
+			category.addPreference(Preference(requireContext()).apply {
+				key = AppShortcuts.prefKey(letter)
+				isPersistent = false
+				title = "이모지 키 + $letter"
+				setOnPreferenceClickListener { pickApp(letter, this); true }
+			})
+		}
+		findPreference<Preference>("reserved")?.summary =
+			AppShortcuts.RESERVED.entries.joinToString(" · ") { "${it.key} ${it.value}" }
+		updateSummaries()
+	}
+
+	private fun updateSummaries() {
+		for (letter in AppShortcuts.ASSIGNABLE) {
+			val pref = findPreference<Preference>(AppShortcuts.prefKey(letter)) ?: continue
+			val pkg = store.getString(AppShortcuts.prefKey(letter), null)
+			pref.summary = when {
+				!pkg.isNullOrEmpty() -> AppShortcuts.label(requireContext(), pkg) ?: "지운 앱 ($pkg)"
+				letter in AppShortcuts.DEFAULTS -> "기본: ${AppShortcuts.DEFAULTS[letter]}"
+				else -> "지정 안 함"
+			}
+		}
+	}
+
+	private fun pickApp(letter: Char, pref: Preference) {
+		val apps = AppShortcuts.launchableApps(requireContext())
+		val none = AppShortcuts.DEFAULTS[letter]?.let { "기본값 (${it})" } ?: "지정 안 함"
+		val names = (listOf(none) + apps.map { it.label }).toTypedArray()
+		AlertDialog.Builder(requireContext(), R.style.AlertDialogTheme)
+			.setTitle("이모지 키 + $letter")
+			.setItems(names) { _, which ->
+				store.putString(AppShortcuts.prefKey(letter), if (which == 0) null else apps[which - 1].packageName)
+				updateSummaries()
+			}
+			.setNegativeButton("취소", null)
+			.show()
+	}
+}
+
 class EnglishFragment : EinkPrefsFragment() {
 	override val xmlRes = R.xml.preferences_english
 }
@@ -194,6 +240,7 @@ class UsageFragment : Fragment() {
 			"Shift + 자음" to "쌍자음 ㄲ ㄸ ㅃ ㅆ ㅉ, 그리고 ㅒ ㅖ",
 			"Alt + 키" to "숫자·기호 (키 왼쪽 위의 글자)",
 			"Backspace" to "조합 중에는 자모를 하나씩 지워요",
+			"Alt + Backspace" to "단어 하나를 통째로 지워요 (사과를 → 지움)",
 		), "한글 모드에서는 글자 키 길게 누르기로 기호가 나오지 않아요. Alt를 쓰세요."),
 		Section("Sym 키를 누른 채", if (rightHand) listOf(
 			"U H J K" to "방향키 ↑ ← ↓ →",
@@ -207,7 +254,7 @@ class UsageFragment : Fragment() {
 			"Q / E" to "페이지 위 / 아래",
 			"X C V" to "잘라내기 · 복사 · 붙여넣기",
 			"Z" to "Tab",
-		), "Sym을 두 번 빠르게 누르면 고정돼요. 커서를 여러 번 옮길 때 편해요."),
+		), "Sym을 두 번 빠르게 누르면 고정돼요. Alt를 함께 누르면 ← →가 단어 단위로 움직여요."),
 		Section("이모지/0 키", listOf(
 			"짧게" to "이모지 선택창",
 			"길게 눌렀다 떼기" to "숫자 0",
@@ -216,6 +263,7 @@ class UsageFragment : Fragment() {
 			"누른 채 + O" to "문자로 받은 인증번호 입력 (설정에서 켜야 해요)",
 			"누른 채 + E S C B" to "이메일 · 문자 · 연락처 · 브라우저 앱",
 			"누른 채 + L P I" to "일정 · 음악 · 설정 앱",
+			"누른 채 + 다른 글자" to "'앱 바로 실행'에서 고른 앱 (위 기본 앱도 바꿀 수 있어요)",
 			"누른 채 + Enter" to "홈 화면",
 		), "이모지 선택창 위쪽 탭에서 클립보드와 Sym 키 보기로 바꿀 수 있어요."),
 		Section("마이크/점 키", listOf(

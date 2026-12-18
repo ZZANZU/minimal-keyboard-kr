@@ -36,6 +36,12 @@
 			android:summary="마이크/점 키, 이모지/0 키, Sym 방향키 위치"
 			app:fragment="io.github.rickybrent.minimal_symlayer_keyboard.SpecialKeysFragment" />
 		<Preference
+			android:key="nav_apps"
+			android:layout="@layout/pref_row_nav"
+			android:title="앱 바로 실행"
+			android:summary="이모지 키 + 글자로 원하는 앱 열기"
+			app:fragment="io.github.rickybrent.minimal_symlayer_keyboard.AppShortcutsFragment" />
+		<Preference
 			android:key="nav_english"
 			android:layout="@layout/pref_row_nav"
 			android:title="영어 입력"

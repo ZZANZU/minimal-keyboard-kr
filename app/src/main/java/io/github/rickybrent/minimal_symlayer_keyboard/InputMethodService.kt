@@ -554,6 +554,11 @@ class InputMethodService : AndroidInputMethodService() {
 		// Handle backspace/delete
 		if(event.keyCode == KeyEvent.KEYCODE_DEL || event.keyCode == KeyEvent.KEYCODE_FORWARD_DEL) {
 			multipress.reset()
+			if (event.keyCode == KeyEvent.KEYCODE_DEL && (alt.get() || event.isAltPressed)) {
+				deleteWordBefore()
+				consumeModifierNext()
+				return true
+			}
 			if (koreanInput.isActive() && event.keyCode == KeyEvent.KEYCODE_DEL) {
 				// Let Hangul composer handle backspace first; if it consumed, stop here
 				if (hangulComposer.backspace(currentInputConnection)) {
@@ -808,6 +813,17 @@ class InputMethodService : AndroidInputMethodService() {
 			if (pressed) super.onKeyDown(event.keyCode, event) else super.onKeyUp(event.keyCode, event)
 		} else true
 
+		val action0 = mapping.action
+		if (action0 is SendKey && action0.keyCode in WORD_MOVE_KEYS) {
+			// Sym + Alt + ←/→: move by word (Ctrl+arrow), Shift extends the selection.
+			if (pressed && (alt.get() || event.isAltPressed)) {
+				sendWordMove(action0.keyCode, shift.get() || event.isShiftPressed)
+				wordMoveKeys.add(event.keyCode)
+				consumeModifierNext()
+				return true
+			}
+			if (!pressed && wordMoveKeys.remove(event.keyCode)) return true
+		}
 		if (pressed && event.repeatCount == 0 && !event.isLongPress) {
 			when (val action = mapping.action) {
 				is SendKey -> sendKey(action.keyCode, event, true)
@@ -833,6 +849,35 @@ class InputMethodService : AndroidInputMethodService() {
 		return true
 	}
 
+	private val WORD_MOVE_KEYS = setOf(KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT)
+	private val wordMoveKeys = mutableSetOf<Int>()
+
+	/** Ctrl + ←/→, which text fields treat as "move one word". */
+	private fun sendWordMove(arrow: Int, select: Boolean) {
+		val ic = currentInputConnection ?: return
+		hangulComposer.commit(ic)
+		val now = android.os.SystemClock.uptimeMillis()
+		var meta = KeyEvent.META_CTRL_ON or KeyEvent.META_CTRL_LEFT_ON
+		if (select) meta = meta or KeyEvent.META_SHIFT_ON or KeyEvent.META_SHIFT_LEFT_ON
+		ic.sendKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_CTRL_LEFT, 0, meta))
+		ic.sendKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_DOWN, arrow, 0, meta))
+		ic.sendKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_UP, arrow, 0, meta))
+		ic.sendKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_CTRL_LEFT, 0, 0))
+	}
+
+	/** Alt + Backspace: delete the word before the cursor (or the selection). */
+	private fun deleteWordBefore() {
+		val ic = currentInputConnection ?: return
+		hangulComposer.commit(ic)
+		if (!ic.getSelectedText(0).isNullOrEmpty()) {
+			ic.commitText("", 1)
+			return
+		}
+		val before = ic.getTextBeforeCursor(200, 0) ?: return
+		val n = WordEditing.deleteLength(before)
+		if (n > 0) ic.deleteSurroundingText(n, 0)
+	}
+
 	// Event passed back to us from the Popup for sym key presses.
 	/** Whether letters should be typed as Hangul right now (used by the emoji search box). */
 	fun isKoreanModeActive(): Boolean = koreanInputToggleEnabled && koreanInput.isActive()
@@ -854,6 +899,17 @@ class InputMethodService : AndroidInputMethodService() {
 		// skip the extra simulateKeyTap logic with sendDownUpKeyEvents.
 		emojiMeta.activateSkipKeyUp()
 		currentInputConnection?.sendKeyEvent(makeKeyEvent(event, emojiMeta.modKeyCode, 0, KeyEvent.ACTION_UP, InputDevice.SOURCE_KEYBOARD))
+		// An app the user picked for this letter (settings → 앱 바로 실행) wins over the default.
+		AppShortcuts.letterFor(event.keyCode)?.takeIf { it !in AppShortcuts.RESERVED }?.let { letter ->
+			val pkg = PreferenceManager.getDefaultSharedPreferences(createDeviceProtectedStorageContext())
+				.getString(AppShortcuts.prefKey(letter), null)
+			if (!pkg.isNullOrEmpty()) {
+				if (!AppShortcuts.launch(this, pkg)) {
+					Toast.makeText(this, "이모지 키 + $letter 에 지정한 앱을 찾을 수 없어요", Toast.LENGTH_SHORT).show()
+				}
+				return true
+			}
+		}
 		return when (event.keyCode) {
 			KeyEvent.KEYCODE_V -> {
 				showClipboardHistory()

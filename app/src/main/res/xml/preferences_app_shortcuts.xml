@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
+	<PreferenceCategory
+		android:key="cat_apps"
+		android:title="이모지 키를 누른 채 글자 키" />
+	<PreferenceCategory android:title="바꿀 수 없는 키">
+		<Preference
+			android:key="reserved"
+			android:selectable="false"
+			android:title="V · K · O · M · Q" />
+	</PreferenceCategory>
+</PreferenceScreen>

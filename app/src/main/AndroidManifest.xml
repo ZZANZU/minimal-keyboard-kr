@@ -7,6 +7,14 @@
     <!-- Only for 이모지 키 + O (type a verification code); off until the user turns it on. -->
     <uses-permission android:name="android.permission.READ_SMS" />
 
+    <!-- 앱 바로 실행: list launcher apps to pick from (Android 11+ package visibility). -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+
     <application
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
