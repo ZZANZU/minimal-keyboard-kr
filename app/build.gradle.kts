@@ -11,8 +11,8 @@ android {
 		applicationId = "io.github.minimal_symlayer_keyboard.kr"
 		minSdk = 29
 		targetSdk = 33
-		versionCode = 6
-		versionName = "0.82.3-kr6"
+		versionCode = 7
+		versionName = "0.82.3-kr7"
 		testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 	}
 
