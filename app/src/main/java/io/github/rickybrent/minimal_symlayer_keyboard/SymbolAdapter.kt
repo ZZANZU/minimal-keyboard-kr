@@ -76,11 +76,9 @@ class SymbolAdapter(
                 KeyEvent.KEYCODE_ALT_LEFT, KeyEvent.KEYCODE_Z, KeyEvent.KEYCODE_X,
                 KeyEvent.KEYCODE_C, KeyEvent.KEYCODE_V, KeyEvent.KEYCODE_B,
                 KeyEvent.KEYCODE_N, KeyEvent.KEYCODE_M, KeyEvent.KEYCODE_PERIOD,
-                KeyEvent.KEYCODE_ENTER,
-
-                0, KeyEvent.KEYCODE_SHIFT_LEFT, KeyEvent.KEYCODE_PICTSYMBOLS,
-                KeyEvent.KEYCODE_SPACE, KeyEvent.KEYCODE_SPACE, KeyEvent.KEYCODE_SPACE,
-                KeyEvent.KEYCODE_SPACE, KeyEvent.KEYCODE_SYM, KeyEvent.KEYCODE_SHIFT_RIGHT
+                KeyEvent.KEYCODE_ENTER
+                // The bottom row (Shift, emoji, Space, Sym) has no Sym function and pushed the
+                // Z–M row, where / \ < > live, off the bottom of the picker; left out.
             )
         )
     }
@@ -91,7 +89,12 @@ class SymbolAdapter(
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): SymbolViewHolder {
         val view = LayoutInflater.from(parent.context).inflate(R.layout.picker_item_symbol, parent, false)
-        return SymbolViewHolder(view)
+        // Three rows have to fit under the tabs on the MP01's short picker.
+        view.layoutParams.height = (48 * parent.resources.displayMetrics.density).toInt()
+        val holder = SymbolViewHolder(view)
+        holder.textView.textSize = 13f
+        holder.textView.setPadding(0, 0, 0, 0)
+        return holder
     }
 
     override fun onBindViewHolder(holder: SymbolViewHolder, position: Int) {

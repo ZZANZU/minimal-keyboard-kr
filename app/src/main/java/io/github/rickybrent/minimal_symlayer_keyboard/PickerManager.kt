@@ -350,7 +350,7 @@ class PickerManager(private val context: Context, private val service: InputMeth
                 recyclerView.visibility = View.VISIBLE
                 searchBar.visibility = View.GONE
                 titleArea.visibility = View.VISIBLE
-                titleArea.text = "Sym을 누른 채 키를 누르면 나오는 기능이에요. 화면을 눌러도 돼요."
+                titleArea.text = "Sym을 누른 채 누르는 키예요 · 눌러도 입력돼요"
                 val adapter = getSymbolAdapter()
                 val layoutManager = GridLayoutManager(context, 10)
                 layoutManager.spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
