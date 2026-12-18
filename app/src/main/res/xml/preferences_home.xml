@@ -10,6 +10,17 @@
 			android:title="한국어 입력"
 			android:summary="끄면 한/영 전환 없이 영어만 입력돼요"
 			android:defaultValue="true" />
+		<SwitchPreference
+			android:key="pref_auto_english_fields"
+			android:dependency="pref_enable_korean_input"
+			android:title="비밀번호·이메일·주소 칸은 영어로"
+			android:summary="이런 칸에 들어가면 영어로 바뀌고, 나오면 원래 모드로 돌아와요"
+			android:defaultValue="true" />
+		<SwitchPreference
+			android:key="pref_sms_otp"
+			android:title="문자 인증번호 입력"
+			android:summary="이모지 키 + O: 최근 10분 안에 문자로 받은 인증번호를 입력해요. 켜면 문자 읽기 권한을 요청해요 (문자는 폰 밖으로 나가지 않아요)"
+			android:defaultValue="false" />
 	</PreferenceCategory>
 	<PreferenceCategory android:title="설정">
 		<Preference

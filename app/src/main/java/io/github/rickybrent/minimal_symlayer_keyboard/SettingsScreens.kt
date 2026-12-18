@@ -1,5 +1,6 @@
 package io.github.rickybrent.minimal_symlayer_keyboard
 
+import android.Manifest
 import android.content.Context
 import android.content.SharedPreferences
 import android.os.Bundle
@@ -12,6 +13,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.XmlRes
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
@@ -68,7 +70,23 @@ class HomeFragment : EinkPrefsFragment() {
 		if (key == PREF_KOREAN_MODE_ACTIVE) view?.post { refreshStatus() }
 	}
 
+	// 문자 인증번호 입력 needs READ_SMS; only keep the switch on if it was granted.
+	private val smsPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+		if (granted) {
+			store.putBoolean(SmsOtp.PREF_ENABLED, true)
+		} else {
+			Toast.makeText(requireContext(), "문자 읽기 권한이 없어서 켜지 못했어요", Toast.LENGTH_LONG).show()
+		}
+		findPreference<TwoStatePreference>(SmsOtp.PREF_ENABLED)?.isChecked = granted
+	}
+
 	override fun setup() {
+		findPreference<TwoStatePreference>(SmsOtp.PREF_ENABLED)?.setOnPreferenceChangeListener { _, newValue ->
+			if (newValue as Boolean && !SmsOtp.hasPermission(requireContext())) {
+				smsPermission.launch(Manifest.permission.READ_SMS)
+				false // turned on by the permission callback
+			} else true
+		}
 		findPreference<TwoStatePreference>("pref_enable_korean_input")?.setOnPreferenceChangeListener { _, newValue ->
 			// Korean and Cyrillic share the right-Shift toggle; enabling one turns the other off.
 			if (newValue as Boolean) store.putBoolean("pref_enable_cyrillic_layer", false)
@@ -84,6 +102,11 @@ class HomeFragment : EinkPrefsFragment() {
 		// Values may have changed on another screen (e.g. enabling Cyrillic turns Korean off).
 		findPreference<TwoStatePreference>("pref_enable_korean_input")?.isChecked =
 			store.getBoolean("pref_enable_korean_input", true)
+		// The permission can be revoked in system settings; show the switch as it really works.
+		if (store.getBoolean(SmsOtp.PREF_ENABLED, false) && !SmsOtp.hasPermission(requireContext())) {
+			store.putBoolean(SmsOtp.PREF_ENABLED, false)
+		}
+		findPreference<TwoStatePreference>(SmsOtp.PREF_ENABLED)?.isChecked = store.getBoolean(SmsOtp.PREF_ENABLED, false)
 		updateSummaries()
 		refreshStatus()
 	}
@@ -165,7 +188,8 @@ class UsageFragment : Fragment() {
 			"오른쪽 Shift 길게" to "한글 ↔ 영어 전환",
 			"오른쪽 Shift + Space" to "바로 전환",
 			"가 / A" to "화면 오른쪽 위에 지금 모드가 보여요",
-		)),
+			"이모지 키 + K" to "모드를 잘못 알고 친 글을 바꿔요 (dkssud → 안녕, 애ㅡ → dom). 한 번 더 누르면 되돌려요",
+		), "비밀번호·이메일·주소 칸에서는 자동으로 영어가 되고, 나오면 원래 모드로 돌아와요."),
 		Section("한글 입력", listOf(
 			"Shift + 자음" to "쌍자음 ㄲ ㄸ ㅃ ㅆ ㅉ, 그리고 ㅒ ㅖ",
 			"Alt + 키" to "숫자·기호 (키 왼쪽 위의 글자)",
@@ -188,6 +212,8 @@ class UsageFragment : Fragment() {
 			"짧게" to "이모지 선택창",
 			"길게 눌렀다 떼기" to "숫자 0",
 			"누른 채 + V" to "클립보드 기록",
+			"누른 채 + K" to "영타 ↔ 한글 바꾸기",
+			"누른 채 + O" to "문자로 받은 인증번호 입력 (설정에서 켜야 해요)",
 			"누른 채 + E S C B" to "이메일 · 문자 · 연락처 · 브라우저 앱",
 			"누른 채 + L P I" to "일정 · 음악 · 설정 앱",
 			"누른 채 + Enter" to "홈 화면",

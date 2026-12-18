@@ -37,6 +37,8 @@ const val MP01_KEYCODE_EMOJI_PICKER = 666;
 const val MP01_KEYCODE_DICTATE = 667;
 /** Last Korean/English mode, restored when the service restarts. */
 const val PREF_KOREAN_MODE_ACTIVE = "korean_mode_active"
+/** Switch to English in password / e-mail / URL fields. */
+const val PREF_AUTO_ENGLISH_FIELDS = "pref_auto_english_fields"
 
 // Only for modifier keys we want to force when using sym+keys to navigate.
 val forceModifierPairs = listOf(
@@ -206,6 +208,11 @@ class InputMethodService : AndroidInputMethodService() {
 	private val hangulComposer = HangulComposer()
 	private val koreanInput = KoreanInputModifier()
 	private var koreanInputToggleEnabled = false
+	/** Switch to English in password / e-mail / URL fields, and back afterwards. */
+	private var autoEnglishFields = true
+	/** True while English was switched on by [applyFieldLanguage] rather than by the user. */
+	private var autoEnglishRestore = false
+	private var smsOtpEnabled = false
 
 	private var lastShift = false
 	private var lastAlt = false
@@ -350,6 +357,7 @@ class InputMethodService : AndroidInputMethodService() {
 
 		// Reset Hangul composer when starting input
 		hangulComposer.reset(currentInputConnection)
+		applyFieldLanguage(attribute)
 
 		if(!sym.get()) {
 			updateAutoCapitalization()
@@ -851,6 +859,14 @@ class InputMethodService : AndroidInputMethodService() {
 				showClipboardHistory()
 				true
 			}
+			KeyEvent.KEYCODE_K -> {
+				convertMistypedText()
+				true
+			}
+			KeyEvent.KEYCODE_O -> {
+				typeSmsCode()
+				true
+			}
 			KeyEvent.KEYCODE_SPACE -> {
 				showEmojiPicker()
 				true
@@ -1077,7 +1093,91 @@ class InputMethodService : AndroidInputMethodService() {
 	/**
 	 * Called after the Korean/English mode was toggled by the user.
 	 */
+	/**
+	 * Password, e-mail and web-address fields take Latin text, so switch to English there and
+	 * switch back on leaving. Not saved: the remembered mode stays what the user chose.
+	 */
+	private fun applyFieldLanguage(info: EditorInfo?) {
+		if (!koreanInputToggleEnabled || !autoEnglishFields) {
+			autoEnglishRestore = false
+			return
+		}
+		if (isLatinOnlyField(info)) {
+			if (koreanInput.isActive()) {
+				koreanInput.deactivate()
+				autoEnglishRestore = true
+			}
+		} else if (autoEnglishRestore) {
+			koreanInput.activate()
+			autoEnglishRestore = false
+		}
+	}
+
+	private fun isLatinOnlyField(info: EditorInfo?): Boolean {
+		val type = info?.inputType ?: return false
+		if (type and InputType.TYPE_MASK_CLASS != InputType.TYPE_CLASS_TEXT) return false
+		return when (type and InputType.TYPE_MASK_VARIATION) {
+			InputType.TYPE_TEXT_VARIATION_PASSWORD,
+			InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD,
+			InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD,
+			InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS,
+			InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS,
+			InputType.TYPE_TEXT_VARIATION_URI -> true
+			else -> false
+		}
+	}
+
+	/**
+	 * Emoji key + K: re-type the text before the cursor (or the selection) in the other layout,
+	 * "dkssud" → "안녕" or "애ㅡ" → "dom", and switch to that mode. Pressing it again undoes it.
+	 */
+	private fun convertMistypedText() {
+		val ic = currentInputConnection ?: return
+		hangulComposer.commit(ic)
+		val selected = ic.getSelectedText(0)
+		val text: String
+		val direction: KeyboardLayoutConverter.Direction
+		if (!selected.isNullOrEmpty()) {
+			text = selected.toString()
+			direction = KeyboardLayoutConverter.directionFor(selected) ?: return
+		} else {
+			val before = ic.getTextBeforeCursor(500, 0) ?: return
+			val tail = KeyboardLayoutConverter.mistypedTail(before) ?: return
+			text = tail.first
+			direction = tail.second
+		}
+		val converted = KeyboardLayoutConverter.convert(text, direction)
+		ic.beginBatchEdit()
+		if (selected.isNullOrEmpty()) ic.deleteSurroundingText(text.length, 0)
+		ic.commitText(converted, 1)
+		ic.endBatchEdit()
+
+		if (koreanInputToggleEnabled) {
+			val wantKorean = direction == KeyboardLayoutConverter.Direction.TO_HANGUL
+			if (koreanInput.isActive() != wantKorean) {
+				if (wantKorean) koreanInput.activate() else koreanInput.deactivate()
+				onKoreanModeChanged()
+			}
+		}
+	}
+
+	/** Emoji key + O: type the verification code from a text message received in the last 10 minutes. */
+	private fun typeSmsCode() {
+		if (!smsOtpEnabled || !SmsOtp.hasPermission(this)) {
+			Toast.makeText(this, "키보드 설정에서 '문자 인증번호 입력'을 켜 주세요", Toast.LENGTH_LONG).show()
+			return
+		}
+		val code = SmsOtp.latestCode(this)
+		if (code == null) {
+			Toast.makeText(this, "최근 10분 안에 받은 인증번호가 없어요", Toast.LENGTH_SHORT).show()
+			return
+		}
+		hangulComposer.commit(currentInputConnection)
+		currentInputConnection?.commitText(code, 1)
+	}
+
 	private fun onKoreanModeChanged() {
+		autoEnglishRestore = false // the user chose a mode; leave it alone on the next field
 		saveKoreanMode()
 		Toast.makeText(this, if (koreanInput.isActive()) "한글" else "English", Toast.LENGTH_SHORT).show()
 		updateStatusIconIfNeeded(true)
@@ -1182,6 +1282,8 @@ class InputMethodService : AndroidInputMethodService() {
 
 		cyrillicLayerToggleEnabled = preferences.getBoolean("pref_enable_cyrillic_layer", false)
 		koreanInputToggleEnabled = preferences.getBoolean("pref_enable_korean_input", true)
+		autoEnglishFields = preferences.getBoolean(PREF_AUTO_ENGLISH_FIELDS, true)
+		smsOtpEnabled = preferences.getBoolean(SmsOtp.PREF_ENABLED, false)
 
 		// Enforce mutual exclusivity at settings level: if both enabled, disable Cyrillic layer
 		if (cyrillicLayerToggleEnabled && koreanInputToggleEnabled) {
