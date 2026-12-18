@@ -134,6 +134,12 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
 					R.raw.license_unicode
 				),
 				LicenseInfo(
+					"emoji_ko.txt (이모지 한국어 이름·키워드, Unicode CLDR)",
+					"Unicode License",
+					"https://github.com/unicode-org/cldr-json".toUri(),
+					R.raw.license_unicode
+				),
+				LicenseInfo(
 					"Noto Sans KR (Bold, Medium 일부 글자)",
 					"SIL Open Font License 1.1",
 					"https://fonts.google.com/noto/specimen/Noto+Sans+KR".toUri(),

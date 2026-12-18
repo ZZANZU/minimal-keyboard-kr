@@ -152,12 +152,23 @@ class EmojiAdapter(
 
     // --- Persistence and Data Handling ---
     private fun loadEmojis(context: Context): List<Emoji> {
+        // Korean names and keywords (Unicode CLDR): emoji \t name \t keyword | keyword ...
+        val korean = HashMap<String, Pair<String, List<String>>>()
+        BufferedReader(InputStreamReader(context.resources.openRawResource(R.raw.emoji_ko), Charsets.UTF_8)).forEachLine { line ->
+            val parts = line.split("\t")
+            if (parts.size >= 2) {
+                val tags = parts.getOrNull(2)?.split("|")?.map { HangulSearch.toJamo(it) }?.filter { it.isNotEmpty() }
+                korean[parts[0]] = HangulSearch.toJamo(parts[1]) to (tags ?: emptyList())
+            }
+        }
         val emojis = mutableListOf<Emoji>()
         val inputStream = context.resources.openRawResource(R.raw.all_emojis)
-        BufferedReader(InputStreamReader(inputStream)).forEachLine { line ->
+        BufferedReader(InputStreamReader(inputStream, Charsets.UTF_8)).forEachLine { line ->
             val parts = line.split("\t")
             if (parts.size == 5) {
-                emojis.add(Emoji(parts[0], parts[1], parts[2], parts[3], parts[4].split("|")))
+                val ko = korean[parts[0]]
+                emojis.add(Emoji(parts[0], parts[1], parts[2], parts[3], parts[4].split("|"),
+                    ko?.first ?: "", ko?.second ?: emptyList()))
             }
         }
         return emojis
@@ -210,18 +221,47 @@ class EmojiAdapter(
         notifyDataSetChanged()
     }
 
+    /**
+     * Korean search on CLDR names/keywords, compared as jamo so a half-typed word still matches.
+     * Best matches first: name starts with the query, then a keyword does, then any contains it;
+     * skin-tone variants ("…: 하얀 피부") come after all the base emoji.
+     */
+    private fun searchKorean(q: String): List<Emoji> {
+        if (q.isEmpty()) return allEmojis
+        return allEmojis.mapNotNull { e ->
+            val rank = when {
+                e.koNameJamo.startsWith(q) -> 0
+                e.koTagsJamo.any { it.startsWith(q) } -> 1
+                e.koNameJamo.contains(q) || e.koTagsJamo.any { it.contains(q) } -> 2
+                else -> return@mapNotNull null
+            }
+            e to rank + if (e.koNameJamo.contains(':')) 10 else 0
+        }.sortedBy { it.second }.map { it.first }
+    }
+
+    private fun matching(query: String): List<Emoji> = when {
+        query.isEmpty() -> allEmojis
+        HangulSearch.containsHangul(query) -> searchKorean(HangulSearch.toJamo(query))
+        else -> allEmojis.filter {
+            it.name.lowercase().contains(query) || it.tags.any { tag -> tag.lowercase().contains(query) }
+        }
+    }
+
+    /**
+     * Filter right away on the calling thread. Searching ~5,000 emoji takes a few milliseconds, and
+     * doing it in order avoids the async Filter publishing a stale result (e.g. for "살") after
+     * the one for the finished word ("사랑") when keys come quickly.
+     */
+    fun search(text: CharSequence?) {
+        val query = text?.toString()?.trim()?.lowercase() ?: ""
+        updateDisplayList(matching(query), query.isNotEmpty())
+    }
+
     override fun getFilter(): Filter {
         return object : Filter() {
             override fun performFiltering(constraint: CharSequence?): FilterResults {
                 val results = FilterResults()
-                val query = constraint?.toString()?.lowercase()
-                results.values = if (query.isNullOrEmpty()) {
-                    allEmojis
-                } else {
-                    allEmojis.filter {
-                        it.name.lowercase().contains(query) || it.tags.any { tag -> tag.lowercase().contains(query) }
-                    }
-                }
+                results.values = matching(constraint?.toString()?.trim()?.lowercase() ?: "")
                 return results
             }
 

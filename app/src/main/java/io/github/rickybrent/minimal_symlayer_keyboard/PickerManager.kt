@@ -6,6 +6,8 @@ import android.text.TextWatcher
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputConnection
 import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.FrameLayout
@@ -27,6 +29,14 @@ class PickerManager(private val context: Context, private val service: InputMeth
     private var currentView: ViewType = ViewType.EMOJI
 
     private var inlineViewContainer: FrameLayout? = null
+
+    // Hangul typed into the search box is composed here, against the search box's own editor.
+    private val searchComposer = HangulComposer()
+    private var searchConnection: InputConnection? = null
+    private fun searchIc(): InputConnection? {
+        if (searchConnection == null) searchConnection = searchBar.onCreateInputConnection(EditorInfo())
+        return searchConnection
+    }
     private val pickerView: View
 
     private lateinit var contentArea: FrameLayout
@@ -75,6 +85,8 @@ class PickerManager(private val context: Context, private val service: InputMeth
                 switchToView(ViewType.SYMBOL)
             return true
         }
+
+        if (searchBar.hasFocus() && handleHangulSearchKey(event)) return true
 
         // Handle 'Enter' key only if the search bar has focus
         if (keyCode == KeyEvent.KEYCODE_ENTER && searchBar.hasFocus()) {
@@ -177,7 +189,42 @@ class PickerManager(private val context: Context, private val service: InputMeth
         return
     }
 
+    /**
+     * In Korean mode, letter keys typed into the search box go through the Hangul composer, so
+     * "dntdma" searches for 웃음. Returns true when the key was handled here.
+     */
+    private fun handleHangulSearchKey(event: KeyEvent): Boolean {
+        if (!service.isKoreanModeActive()) {
+            searchComposer.abandon()
+            return false
+        }
+        val ic = searchIc() ?: return false
+        if (event.action != KeyEvent.ACTION_DOWN) {
+            // Up events of keys we composed would otherwise reach the EditText on their own.
+            return event.isPrintingKey && !event.isAltPressed && !event.isCtrlPressed &&
+                searchComposer.isHangulKey(event.getUnicodeChar(event.metaState).toChar())
+        }
+        when {
+            event.keyCode == KeyEvent.KEYCODE_DEL -> return searchComposer.backspace(ic)
+            event.keyCode == KeyEvent.KEYCODE_SPACE -> {
+                searchComposer.handleSpaceOrEnter(ic, " ")
+                return true
+            }
+            event.isPrintingKey && !event.isAltPressed && !event.isCtrlPressed -> {
+                val ch = event.getUnicodeChar(event.metaState).toChar()
+                if (searchComposer.isHangulKey(ch)) {
+                    searchComposer.inputLatinChar(ch, ic)
+                    return true
+                }
+            }
+        }
+        // Anything else (Enter, digits, arrows…) ends the syllable first.
+        searchComposer.commit(ic)
+        return false
+    }
+
     fun hide() {
+        searchComposer.abandon()
         inlineViewContainer?.visibility = View.GONE
         // Ensure we exit any emoji meta shortcut mode used to open the picker
         service.resetEmojiMeta()
@@ -220,6 +267,7 @@ class PickerManager(private val context: Context, private val service: InputMeth
         tabSym.isSelected = viewType == ViewType.SYMBOL
         titleArea.visibility = View.GONE
         searchBar.visibility = View.VISIBLE
+        searchComposer.abandon()
         searchBar.setText("")
 
         when (viewType) {
@@ -232,11 +280,11 @@ class PickerManager(private val context: Context, private val service: InputMeth
                 recyclerView.layoutManager = layoutManager
                 recyclerView.adapter = adapter
                 searchBar.requestFocus()
-                searchBar.hint = "이모지 검색 (영어 단어: smile, heart…)"
+                searchBar.hint = "이모지 검색 (웃음, 하트, smile…)"
                 activeTextWatcher = object : TextWatcher {
                     override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
                     override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                        adapter.filter.filter(s)
+                        adapter.search(s)
                     }
                     override fun afterTextChanged(s: Editable?) {}
                 }

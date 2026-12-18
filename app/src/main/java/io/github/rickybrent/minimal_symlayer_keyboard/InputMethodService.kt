@@ -826,6 +826,9 @@ class InputMethodService : AndroidInputMethodService() {
 	}
 
 	// Event passed back to us from the Popup for sym key presses.
+	/** Whether letters should be typed as Hangul right now (used by the emoji search box). */
+	fun isKoreanModeActive(): Boolean = koreanInputToggleEnabled && koreanInput.isActive()
+
 	fun forceSymKeyEvent(event: KeyEvent): Boolean {
 		val pressed = event.action == KeyEvent.ACTION_DOWN
 		if (event.keyCode == MP01_KEYCODE_DICTATE)
