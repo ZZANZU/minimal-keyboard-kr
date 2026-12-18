@@ -21,6 +21,24 @@ import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.TwoStatePreference
 
+/** Wire the "donate" row to the donation link, or hide it (and its category) while no link is set. */
+fun PreferenceFragmentCompat.setupDonateRow(categoryKey: String? = null) {
+	val row = findPreference<Preference>("donate") ?: return
+	val url = getString(R.string.donate_url).trim()
+	if (url.isEmpty()) {
+		(categoryKey?.let { findPreference<Preference>(it) } ?: row).isVisible = false
+		return
+	}
+	row.setOnPreferenceClickListener {
+		try {
+			startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)))
+		} catch (e: android.content.ActivityNotFoundException) {
+			android.widget.Toast.makeText(requireContext(), "링크를 열 앱이 없어요: $url", android.widget.Toast.LENGTH_LONG).show()
+		}
+		true
+	}
+}
+
 /** Shared base: every settings screen reads and writes the device-protected preferences. */
 abstract class EinkPrefsFragment : PreferenceFragmentCompat() {
 	@get:XmlRes
@@ -57,6 +75,7 @@ class HomeFragment : EinkPrefsFragment() {
 			view?.post { refreshStatus() }
 			true
 		}
+		setupDonateRow("cat_donate")
 	}
 
 	override fun onResume() {

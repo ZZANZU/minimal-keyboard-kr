@@ -118,6 +118,7 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
 				startActivity(Intent(Intent.ACTION_VIEW, "https://github.com/ZZANZU/minimal-keyboard-kr".toUri()))
 				true
 			}
+			setupDonateRow()
 			findPreference<Preference>("about_upstream")?.setOnPreferenceClickListener {
 				startActivity(Intent(Intent.ACTION_VIEW, "https://github.com/rickybrent/minimal-symlayer-keyboard".toUri()))
 				true

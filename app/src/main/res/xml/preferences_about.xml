@@ -13,6 +13,10 @@
             android:key="about_upstream"
             android:title="원본 프로젝트"
             android:summary="rickybrent/minimal-symlayer-keyboard"/>
+        <Preference
+            android:key="donate"
+            android:title="개발자 후원하기"
+            android:summary="카카오페이 송금 링크로 후원할 수 있어요"/>
     </PreferenceCategory>
     <PreferenceCategory android:title="라이선스">
         <Preference

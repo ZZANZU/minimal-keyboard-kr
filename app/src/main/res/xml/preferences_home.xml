@@ -43,4 +43,13 @@
 			android:summary="버전, 라이선스, 소스 코드"
 			app:fragment="io.github.rickybrent.minimal_symlayer_keyboard.SettingsActivity$AboutFragment" />
 	</PreferenceCategory>
+	<PreferenceCategory
+		android:key="cat_donate"
+		android:title="후원">
+		<Preference
+			android:key="donate"
+			android:layout="@layout/pref_row_nav"
+			android:title="개발자 후원하기"
+			android:summary="이 키보드가 도움이 됐다면 카카오페이로 커피 한 잔 보내 주세요" />
+	</PreferenceCategory>
 </PreferenceScreen>

@@ -66,6 +66,10 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 ./gradlew testDebugUnitTest
 ```
 
+## 후원
+
+이 키보드가 도움이 됐다면 [카카오페이로 커피 한 잔](https://link.kakaopay.com/__/gSMdHAw) 보내 주세요. 앱의 설정 홈 맨 아래나 앱 정보 화면의 '개발자 후원하기'에서도 같은 링크를 열 수 있어요. 후원은 선택이에요. 앱의 모든 기능은 계속 무료예요.
+
 ## 원본 프로젝트와 라이선스
 - 원본: [rickybrent/minimal-symlayer-keyboard](https://github.com/rickybrent/minimal-symlayer-keyboard) ← [oin/titanpocketkeyboard](https://github.com/oin/titanpocketkeyboard)
 - 한국어 입력 기능은 [meldavy](https://github.com/meldavy/minimal-symlayer-keyboard)가 원본에 추가했습니다.
