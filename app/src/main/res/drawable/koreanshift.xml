@@ -3,11 +3,8 @@
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
-  <!-- Korean mode + Shift: "까" (tensed consonants) -->
+  <!-- Korean mode with Shift: 까: glyph outline from Noto Sans KR Bold (res/font/kr_bold.ttf, OFL), made by tools/glyph_icon.py -->
   <path
-      android:pathData="M2,6.5H6.5V11Q6.5,15.5 2.5,18.5 M8.5,6.5H13V11Q13,15.5 9,18.5 M17,3.5V20.5 M17,11.5H21.5"
-      android:strokeColor="#ffffff"
-      android:strokeWidth="2.4"
-      android:strokeLineCap="round"
-      android:strokeLineJoin="round"/>
+      android:fillColor="#ffffff"
+      android:pathData="M15.98 2H18.86V22H15.98ZM17.97 9.82H21.45V12.19H17.97ZM6.16 4.05H8.84Q8.84 6.13 8.7 7.98Q8.56 9.84 8.14 11.52Q7.73 13.21 6.92 14.78Q6.11 16.34 4.8 17.83L2.55 16.19Q3.7 14.92 4.41 13.62Q5.12 12.32 5.51 10.92Q5.9 9.52 6.03 7.91Q6.16 6.3 6.16 4.38ZM3.44 4.05H7.28V6.36H3.44ZM11.67 4.05H14.37Q14.37 6.21 14.22 8.23Q14.08 10.25 13.67 12.12Q13.26 13.99 12.49 15.73Q11.71 17.46 10.39 19.08L8.14 17.51Q9.29 16.06 9.98 14.59Q10.67 13.12 11.04 11.55Q11.41 9.97 11.54 8.2Q11.67 6.43 11.67 4.35ZM9.53 4.05H12.85V6.36H9.53Z"/>
 </vector>
