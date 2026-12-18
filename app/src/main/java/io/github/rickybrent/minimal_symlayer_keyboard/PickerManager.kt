@@ -45,12 +45,18 @@ class PickerManager(private val context: Context, private val service: InputMeth
     private lateinit var tabEmoji: View
     private lateinit var tabClipboard: View
     private lateinit var tabSym: View
+    private lateinit var tabMemo: View
+    private lateinit var tabHangul: View
+    private var memoAdapter: QuickMemoAdapter? = null
     private lateinit var emptyClipboardMessage: TextView
     private lateinit var recyclerView: RecyclerView
 
     enum class ViewType {
-        EMOJI, SYMBOL, CLIPBOARD
+        EMOJI, SYMBOL, CLIPBOARD, MEMO, HANGUL
     }
+
+    /** The 자판 preview stays open while you type: keys go on to the app, not to the picker. */
+    fun passesKeysThrough(): Boolean = isShowing() && currentView == ViewType.HANGUL
 
     init {
         pickerView = View.inflate(service, R.layout.picker_container, null)
@@ -65,6 +71,23 @@ class PickerManager(private val context: Context, private val service: InputMeth
 
     fun handleKeyEvent(event: KeyEvent): Boolean {
         val keyCode = event.keyCode
+        if (currentView == ViewType.HANGUL) {
+            // Only the emoji key and Back belong to the preview; everything else types as usual.
+            when (keyCode) {
+                MP01_KEYCODE_EMOJI_PICKER -> {
+                    if (event.action == KeyEvent.ACTION_UP) {
+                        if (!initialPressComplete && System.currentTimeMillis() - popupShownTime < 1000) initialPressComplete = true
+                        else hide()
+                    }
+                    return true
+                }
+                KeyEvent.KEYCODE_BACK -> {
+                    if (event.action == KeyEvent.ACTION_UP) hide()
+                    return true
+                }
+            }
+            return false
+        }
         if (event.action == KeyEvent.ACTION_UP && keyCode == MP01_KEYCODE_EMOJI_PICKER) {
             // Prevent the key up event from the opening hotkey from immediately closing the popup.
             if (!initialPressComplete && System.currentTimeMillis() - popupShownTime < 1000) {
@@ -96,6 +119,7 @@ class PickerManager(private val context: Context, private val service: InputMeth
                 when (currentView) {
                     ViewType.EMOJI -> getEmojiAdapter().selectFirstEmoji()
                     ViewType.CLIPBOARD -> getClipboardAdapter().selectFirstItem()
+                    ViewType.MEMO -> saveMemo()
                     else -> {}
                 }
                 return true
@@ -155,6 +179,31 @@ class PickerManager(private val context: Context, private val service: InputMeth
             }
         }
         return symbolAdapter!!
+    }
+
+    private fun getMemoAdapter(): QuickMemoAdapter {
+        if (memoAdapter == null) {
+            memoAdapter = QuickMemoAdapter(QuickMemos(context), { text ->
+                service.currentInputConnection?.commitText(text, 1)
+                hide()
+            }) { isEmpty -> if (currentView == ViewType.MEMO) showMemoEmpty(isEmpty) }
+        }
+        return memoAdapter!!
+    }
+
+    private fun showMemoEmpty(isEmpty: Boolean) {
+        emptyClipboardMessage.visibility = if (isEmpty) View.VISIBLE else View.GONE
+        recyclerView.visibility = if (isEmpty) View.GONE else View.VISIBLE
+    }
+
+    /** Enter in the memo box: keep what was typed as a new memo. */
+    private fun saveMemo() {
+        searchComposer.commit(searchIc())
+        val text = searchBar.text.toString().trim()
+        if (text.isEmpty()) return
+        QuickMemos(context).add(text)
+        searchBar.setText("")
+        getMemoAdapter().refresh()
     }
 
     private fun getClipboardAdapter(): ClipboardHistoryAdapter {
@@ -237,6 +286,8 @@ class PickerManager(private val context: Context, private val service: InputMeth
         tabEmoji = pickerView.findViewById(R.id.tab_emoji)
         tabClipboard = pickerView.findViewById(R.id.tab_clipboard)
         tabSym = pickerView.findViewById(R.id.tab_sym)
+        tabMemo = pickerView.findViewById(R.id.tab_memo)
+        tabHangul = pickerView.findViewById(R.id.tab_hangul)
         emptyClipboardMessage = pickerView.findViewById(R.id.empty_clipboard_message)
 
         // Create and add the RecyclerView here
@@ -248,6 +299,8 @@ class PickerManager(private val context: Context, private val service: InputMeth
         tabEmoji.setOnClickListener { switchToView(ViewType.EMOJI) }
         tabSym.setOnClickListener { switchToView(ViewType.SYMBOL) }
         tabClipboard.setOnClickListener { switchToView(ViewType.CLIPBOARD) }
+        tabMemo.setOnClickListener { switchToView(ViewType.MEMO) }
+        tabHangul.setOnClickListener { switchToView(ViewType.HANGUL) }
 
         pickerView.isFocusableInTouchMode = false
     }
@@ -265,6 +318,9 @@ class PickerManager(private val context: Context, private val service: InputMeth
         tabEmoji.isSelected = viewType == ViewType.EMOJI
         tabClipboard.isSelected = viewType == ViewType.CLIPBOARD
         tabSym.isSelected = viewType == ViewType.SYMBOL
+        tabMemo.isSelected = viewType == ViewType.MEMO
+        tabHangul.isSelected = viewType == ViewType.HANGUL
+        emptyClipboardMessage.text = "클립보드가 비어 있어요.\n글을 복사하면 여기에 쌓여요."
         titleArea.visibility = View.GONE
         searchBar.visibility = View.VISIBLE
         searchComposer.abandon()
@@ -294,6 +350,7 @@ class PickerManager(private val context: Context, private val service: InputMeth
                 recyclerView.visibility = View.VISIBLE
                 searchBar.visibility = View.GONE
                 titleArea.visibility = View.VISIBLE
+                titleArea.text = "Sym을 누른 채 키를 누르면 나오는 기능이에요. 화면을 눌러도 돼요."
                 val adapter = getSymbolAdapter()
                 val layoutManager = GridLayoutManager(context, 10)
                 layoutManager.spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
@@ -304,6 +361,28 @@ class PickerManager(private val context: Context, private val service: InputMeth
                 recyclerView.layoutManager = layoutManager
                 recyclerView.adapter = adapter
                 popupWindow?.contentView?.requestFocus()
+            }
+            ViewType.MEMO -> {
+                val adapter = getMemoAdapter()
+                recyclerView.layoutManager = LinearLayoutManager(context)
+                recyclerView.adapter = adapter
+                emptyClipboardMessage.text = "저장한 메모가 없어요.\n위 칸에 쓰고 Enter를 누르면 저장돼요."
+                adapter.refresh()
+                showMemoEmpty(adapter.isEmpty())
+                searchBar.requestFocus()
+                searchBar.hint = "메모 쓰고 Enter로 저장 (메모를 누르면 입력돼요)"
+            }
+            ViewType.HANGUL -> {
+                recyclerView.visibility = View.VISIBLE
+                searchBar.visibility = View.GONE
+                searchBar.clearFocus()
+                titleArea.visibility = View.VISIBLE
+                titleArea.text = "띄운 채로 입력할 수 있어요 · 위 작은 자모는 Shift"
+                recyclerView.layoutManager = GridLayoutManager(context, 10)
+                recyclerView.adapter = HangulLayoutAdapter()
+                // The emoji key that opened this is released while keys pass through; don't
+                // leave the service thinking it is still held (it would treat letters as shortcuts).
+                service.resetEmojiMeta()
             }
             ViewType.CLIPBOARD -> {
                 val adapter = getClipboardAdapter()

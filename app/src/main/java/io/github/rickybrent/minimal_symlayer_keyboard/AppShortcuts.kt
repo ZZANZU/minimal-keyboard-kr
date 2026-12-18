@@ -6,8 +6,11 @@ import android.view.KeyEvent
 
 /** Emoji key + letter opens an app the user picked (settings → 앱 바로 실행). */
 object AppShortcuts {
-	/** Letters already used for keyboard functions (clipboard, 영타↔한글, 인증번호, menu, Tab). */
-	val RESERVED = mapOf('V' to "클립보드", 'K' to "영타 ↔ 한글", 'O' to "인증번호", 'M' to "메뉴 키", 'Q' to "Tab")
+	/** Letters already used for keyboard functions. */
+	val RESERVED = mapOf(
+		'V' to "클립보드", 'K' to "영타 ↔ 한글", 'O' to "인증번호", 'H' to "자판 보기", 'N' to "빠른 메모",
+		'M' to "메뉴 키", 'Q' to "Tab",
+	)
 
 	/** What the letter opens when nothing is assigned. */
 	val DEFAULTS = mapOf(

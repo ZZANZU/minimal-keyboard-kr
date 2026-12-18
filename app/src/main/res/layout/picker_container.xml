@@ -23,7 +23,7 @@
 
         <Button
             android:id="@+id/tab_emoji"
-            style="@style/Eink.Tab"
+            style="@style/Eink.Tab.Picker"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
@@ -31,28 +31,46 @@
 
         <Button
             android:id="@+id/tab_clipboard"
-            style="@style/Eink.Tab"
+            style="@style/Eink.Tab.Picker"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="6dp"
-            android:layout_weight="1"
+            android:layout_marginStart="4dp"
+            android:layout_weight="1.3"
             android:text="클립보드" />
 
         <Button
-            android:id="@+id/tab_sym"
-            style="@style/Eink.Tab"
+            android:id="@+id/tab_memo"
+            style="@style/Eink.Tab.Picker"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="6dp"
+            android:layout_marginStart="4dp"
             android:layout_weight="1"
-            android:text="Sym 키" />
+            android:text="메모" />
+
+        <Button
+            android:id="@+id/tab_hangul"
+            style="@style/Eink.Tab.Picker"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:layout_weight="1"
+            android:text="자판" />
+
+        <Button
+            android:id="@+id/tab_sym"
+            style="@style/Eink.Tab.Picker"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:layout_weight="1"
+            android:text="Sym" />
 
         <Button
             android:id="@+id/picker_close"
-            style="@style/Eink.Tab"
+            style="@style/Eink.Tab.Picker"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="6dp"
+            android:layout_marginStart="4dp"
             android:contentDescription="닫기"
             android:text="닫기" />
     </LinearLayout>

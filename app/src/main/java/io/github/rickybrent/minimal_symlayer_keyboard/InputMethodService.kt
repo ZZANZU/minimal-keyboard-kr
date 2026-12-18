@@ -37,6 +37,8 @@ const val MP01_KEYCODE_EMOJI_PICKER = 666;
 const val MP01_KEYCODE_DICTATE = 667;
 /** Last Korean/English mode, restored when the service restarts. */
 const val PREF_KOREAN_MODE_ACTIVE = "korean_mode_active"
+/** In number / phone / date fields, letter keys type their Alt character. */
+const val PREF_NUMERIC_FIELDS = "pref_numeric_fields"
 /** Switch to English in password / e-mail / URL fields. */
 const val PREF_AUTO_ENGLISH_FIELDS = "pref_auto_english_fields"
 
@@ -213,6 +215,9 @@ class InputMethodService : AndroidInputMethodService() {
 	/** True while English was switched on by [applyFieldLanguage] rather than by the user. */
 	private var autoEnglishRestore = false
 	private var smsOtpEnabled = false
+	/** Number / phone / date field: letter keys type the digit or symbol printed on them. */
+	private var numericField = false
+	private var numericFieldsEnabled = true
 
 	private var lastShift = false
 	private var lastAlt = false
@@ -343,6 +348,12 @@ class InputMethodService : AndroidInputMethodService() {
 		pickerManager?.show()
 	}
 
+	private fun showPicker(view: PickerManager.ViewType) {
+		hangulComposer.commit(currentInputConnection)
+		if (isInputViewActive.not()) requestShowSelf(SHOW_FORCED)
+		pickerManager?.show(view)
+	}
+
 	private fun showClipboardHistory() {
 		hangulComposer.commit(currentInputConnection)
 		if (isInputViewActive.not()) requestShowSelf(SHOW_FORCED)
@@ -358,6 +369,10 @@ class InputMethodService : AndroidInputMethodService() {
 		// Reset Hangul composer when starting input
 		hangulComposer.reset(currentInputConnection)
 		applyFieldLanguage(attribute)
+		numericField = numericFieldsEnabled && when ((attribute?.inputType ?: 0) and InputType.TYPE_MASK_CLASS) {
+			InputType.TYPE_CLASS_NUMBER, InputType.TYPE_CLASS_PHONE, InputType.TYPE_CLASS_DATETIME -> true
+			else -> false
+		}
 
 		if(!sym.get()) {
 			updateAutoCapitalization()
@@ -418,8 +433,8 @@ class InputMethodService : AndroidInputMethodService() {
 
 	override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
 		if (isInputViewActive && pickerManager?.isShowing() == true) {
-			pickerManager!!.handleKeyEvent(event) // always eat
-			return true
+			// Eat the key, except while the 자판 preview is open: then typing goes on as usual.
+			if (pickerManager!!.handleKeyEvent(event) || !pickerManager!!.passesKeysThrough()) return true
 		} else if (event.keyCode == KeyEvent.KEYCODE_BACK) {
 			// directly send to the app instead of dismissing our (invisible) keyboard.
 			sendDownUpKeyEvents(event.keyCode)
@@ -576,6 +591,19 @@ class InputMethodService : AndroidInputMethodService() {
 			return true
 		}
 
+		// Number, phone and date fields: a letter key types what Alt would (W → 1, S → 4, …),
+		// so digits need no Alt. Keys with nothing printed for Alt do nothing there.
+		if (numericField && event.isPrintingKey && event.keyCode != KeyEvent.KEYCODE_SPACE &&
+			!sym.get() && !event.isCtrlPressed && event.keyCode in KeyEvent.KEYCODE_A..KeyEvent.KEYCODE_Z) {
+			val shifted = shift.get() || caps.get()
+			val ch = AltKeyMappings.getAltKeyChar(event.keyCode, shifted)
+				?: event.getUnicodeChar(KeyEvent.META_ALT_ON).takeIf { it != 0 }?.toChar()
+			hangulComposer.commit(currentInputConnection)
+			if (ch != null) currentInputConnection?.commitText(ch.toString(), 1)
+			consumeModifierNext()
+			return true
+		}
+
 		// Print something if it is a simple printing key press
 		if((event.isPrintingKey || event.keyCode == KeyEvent.KEYCODE_SPACE || (event.keyCode == KeyEvent.KEYCODE_ENTER && shift.get()))) {
 			if (koreanInput.isActive()) {
@@ -702,8 +730,8 @@ class InputMethodService : AndroidInputMethodService() {
 
 	override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
 		if (isInputViewActive && pickerManager?.isShowing() == true) {
-			pickerManager!!.handleKeyEvent(event) // always eat
-			return true
+			// Eat the key, except while the 자판 preview is open: then typing goes on as usual.
+			if (pickerManager!!.handleKeyEvent(event) || !pickerManager!!.passesKeysThrough()) return true
 		}
 
 		// Update modifier states
@@ -917,6 +945,14 @@ class InputMethodService : AndroidInputMethodService() {
 			}
 			KeyEvent.KEYCODE_K -> {
 				convertMistypedText()
+				true
+			}
+			KeyEvent.KEYCODE_H -> {
+				showPicker(PickerManager.ViewType.HANGUL)
+				true
+			}
+			KeyEvent.KEYCODE_N -> {
+				showPicker(PickerManager.ViewType.MEMO)
 				true
 			}
 			KeyEvent.KEYCODE_O -> {
@@ -1340,6 +1376,7 @@ class InputMethodService : AndroidInputMethodService() {
 		koreanInputToggleEnabled = preferences.getBoolean("pref_enable_korean_input", true)
 		autoEnglishFields = preferences.getBoolean(PREF_AUTO_ENGLISH_FIELDS, true)
 		smsOtpEnabled = preferences.getBoolean(SmsOtp.PREF_ENABLED, false)
+		numericFieldsEnabled = preferences.getBoolean(PREF_NUMERIC_FIELDS, true)
 
 		// Enforce mutual exclusivity at settings level: if both enabled, disable Cyrillic layer
 		if (cyrillicLayerToggleEnabled && koreanInputToggleEnabled) {

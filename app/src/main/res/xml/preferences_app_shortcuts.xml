@@ -7,6 +7,6 @@
 		<Preference
 			android:key="reserved"
 			android:selectable="false"
-			android:title="V · K · O · M · Q" />
+			android:title="키보드 기능에 쓰는 키" />
 	</PreferenceCategory>
 </PreferenceScreen>

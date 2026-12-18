@@ -17,6 +17,11 @@
 			android:summary="이런 칸에 들어가면 영어로 바뀌고, 나오면 원래 모드로 돌아와요"
 			android:defaultValue="true" />
 		<SwitchPreference
+			android:key="pref_numeric_fields"
+			android:title="숫자 칸은 Alt 없이 숫자"
+			android:summary="전화번호·금액·PIN 칸에서는 키를 누르면 키 왼쪽 위의 숫자·기호가 나와요"
+			android:defaultValue="true" />
+		<SwitchPreference
 			android:key="pref_sms_otp"
 			android:title="문자 인증번호 입력"
 			android:summary="이모지 키 + O: 최근 10분 안에 문자로 받은 인증번호를 입력해요. 켜면 문자 읽기 권한을 요청해요 (문자는 폰 밖으로 나가지 않아요)"

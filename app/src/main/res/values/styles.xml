@@ -53,6 +53,15 @@
         <item name="android:paddingEnd">12dp</item>
     </style>
 
+    <!-- Picker tabs: six across a 450dp-wide screen, so tighter than regular tabs. -->
+    <style name="Eink.Tab.Picker">
+        <item name="android:textSize">15sp</item>
+        <item name="android:paddingStart">4dp</item>
+        <item name="android:paddingEnd">4dp</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:maxLines">1</item>
+    </style>
+
     <!-- Preference rows -->
     <style name="EinkPreference" parent="Preference.Material">
         <item name="android:layout">@layout/pref_row</item>
