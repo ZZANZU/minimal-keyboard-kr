@@ -17,7 +17,41 @@ object LineArt {
 		// Pale, low-contrast icons give no edges at the normal threshold; look harder for those.
 		var edge = edges(argb, size, 1f)
 		if (edge.count { it } < size * 2) edge = edges(argb, size, 0.35f)
-		return dilate(edge, size, stroke / 2f)
+		// Outlines of thin shapes (small text) run together into blobs; open those up again.
+		return hollow(dilate(edge, size, stroke / 2f), size, stroke)
+	}
+
+	/**
+	 * Lines only, no filled areas: wherever the black is wider than a line, keep just its rim,
+	 * [stroke] pixels thick. Anything already as thin as a line is left alone.
+	 */
+	fun hollow(mask: BooleanArray, size: Int, stroke: Float): BooleanArray {
+		// The inside: black pixels further than one line width from any white.
+		val white = BooleanArray(mask.size) { !mask[it] }
+		val nearWhite = dilate(white, size, stroke)
+		val inside = BooleanArray(mask.size) { mask[it] && !nearWhite[it] }
+		// Leave pinprick insides filled, or thick lines would come out speckled.
+		val minArea = (stroke * stroke).toInt()
+		val out = mask.copyOf()
+		val seen = BooleanArray(mask.size)
+		val stack = IntArray(mask.size)
+		for (start in mask.indices) {
+			if (!inside[start] || seen[start]) continue
+			var top = 0
+			val members = ArrayList<Int>()
+			stack[top++] = start; seen[start] = true
+			while (top > 0) {
+				val i = stack[--top]
+				members.add(i)
+				val x = i % size
+				if (x > 0 && inside[i - 1] && !seen[i - 1]) { seen[i - 1] = true; stack[top++] = i - 1 }
+				if (x < size - 1 && inside[i + 1] && !seen[i + 1]) { seen[i + 1] = true; stack[top++] = i + 1 }
+				if (i >= size && inside[i - size] && !seen[i - size]) { seen[i - size] = true; stack[top++] = i - size }
+				if (i < mask.size - size && inside[i + size] && !seen[i + size]) { seen[i + size] = true; stack[top++] = i + size }
+			}
+			if (members.size >= minArea) for (i in members) out[i] = false
+		}
+		return out
 	}
 
 	private fun edges(argb: IntArray, size: Int, sensitivity: Float): BooleanArray {

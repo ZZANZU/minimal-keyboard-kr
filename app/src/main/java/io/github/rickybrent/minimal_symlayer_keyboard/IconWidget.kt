@@ -54,7 +54,7 @@ class IconWidget : AppWidgetProvider() {
 		private fun key(id: Int) = "icon_widget_$id"
 
 		/** Bump when the drawing changes (line thickness etc.) so widgets already placed get redrawn. */
-		private const val DRAWING_VERSION = 2
+		private const val DRAWING_VERSION = 3
 		private const val KEY_DRAWING_VERSION = "drawing_version"
 
 		private fun redrawIfOutdated(context: Context, ids: IntArray) {

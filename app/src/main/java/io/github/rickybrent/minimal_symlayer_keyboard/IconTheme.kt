@@ -84,20 +84,22 @@ object IconTheme {
 	private fun lines(context: Context, packageName: String): Bitmap? {
 		val icon = appIcon(context, packageName) ?: return null
 		val out = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888)
-		// Apps that ship a one-colour icon already have the drawing we want.
+		val pixels = IntArray(SIZE * SIZE)
+		val line: BooleanArray
 		if (Build.VERSION.SDK_INT >= 33 && icon is AdaptiveIconDrawable && icon.monochrome != null) {
+			// Apps that ship a one-colour icon already have the drawing we want; just open up
+			// any filled areas so that it is lines only.
 			val canvas = Canvas(out)
-			canvas.drawColor(Color.WHITE)
 			val mono = icon.monochrome!!.mutate()
 			mono.colorFilter = PorterDuffColorFilter(Color.BLACK, PorterDuff.Mode.SRC_IN)
 			mono.setBounds(0, 0, SIZE, SIZE)
 			mono.draw(canvas)
-			return out
+			out.getPixels(pixels, 0, SIZE, 0, 0, SIZE, SIZE)
+			line = LineArt.hollow(BooleanArray(pixels.size) { (pixels[it] ushr 24) > 127 }, SIZE, STROKE)
+		} else {
+			render(icon).getPixels(pixels, 0, SIZE, 0, 0, SIZE, SIZE)
+			line = LineArt.outline(pixels, SIZE, STROKE)
 		}
-		val source = render(icon)
-		val pixels = IntArray(SIZE * SIZE)
-		source.getPixels(pixels, 0, SIZE, 0, 0, SIZE, SIZE)
-		val line = LineArt.outline(pixels, SIZE, STROKE)
 		for (i in pixels.indices) pixels[i] = if (line[i]) Color.BLACK else Color.WHITE
 		out.setPixels(pixels, 0, SIZE, 0, 0, SIZE, SIZE)
 		return out

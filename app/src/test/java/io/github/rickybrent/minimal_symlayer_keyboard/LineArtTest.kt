@@ -50,4 +50,21 @@ class LineArtTest {
 		assertFalse(lines[108 * size + 108])
 		assertFalse(lines[108 * size + 20])
 	}
+
+	@Test
+	fun filledShapeKeepsOnlyItsRim() {
+		// A filled disc, radius 60.
+		val disc = BooleanArray(size * size) { val dx = it % size - 108; val dy = it / size - 108; dx * dx + dy * dy < 60 * 60 }
+		val lines = LineArt.hollow(disc, size, stroke)
+		assertTrue("rim stays", lines[108 * size + 50])
+		assertFalse("middle is opened up", lines[108 * size + 108])
+		assertFalse("outside stays white", lines[108 * size + 30])
+	}
+
+	@Test
+	fun thinLineIsLeftAlone() {
+		// A horizontal bar 6px thick: already a line.
+		val bar = BooleanArray(size * size) { it / size in 105..110 && it % size in 40..170 }
+		assertTrue(bar.contentEquals(LineArt.hollow(bar, size, stroke)))
+	}
 }
