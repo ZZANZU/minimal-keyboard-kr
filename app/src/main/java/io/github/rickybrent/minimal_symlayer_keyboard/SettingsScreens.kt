@@ -449,7 +449,7 @@ class WidgetsFragment : Fragment() {
 		val ctx = requireContext()
 		val now = System.currentTimeMillis()
 		val rows = MiniWidgets.events(ctx, now)
-			?.let { MiniWidgets.eventRows(ctx, EventLines.build(it, now, java.time.ZoneId.systemDefault(), EventsWidget.LINE_IDS.size)) }
+			?.let { MiniWidgets.eventRows(ctx, EventLines.build(it, now, java.time.ZoneId.systemDefault(), 4)) }
 			?: listOf("(예시) 10:00  영어 수업", "(예시) 19:00  저녁 약속")
 		for ((i, id) in EventsWidget.LINE_IDS.withIndex()) {
 			val line = preview.findViewById<TextView>(id)

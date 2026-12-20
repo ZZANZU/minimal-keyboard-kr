@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Two rows tall: the frame runs from the top of one row of icons to the bottom of the next. -->
+<!-- The frame runs from the top of one row of icons to the bottom of another: two rows as laid out here,
+     set to the widget's own number of rows when it is drawn. Lines that are not needed are hidden. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/mini_widget"
     android:layout_width="match_parent"
@@ -8,6 +9,7 @@
     android:orientation="vertical">
 
     <FrameLayout
+        android:id="@+id/mini_widget_frame"
         android:layout_width="match_parent"
         android:layout_height="@dimen/mini_widget_tall"
         android:layout_marginStart="@dimen/mini_widget_side"
@@ -61,6 +63,78 @@
 
             <TextView
                 android:id="@+id/mini_widget_line4"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:paddingTop="5dp"
+                android:paddingBottom="5dp"
+                android:textColor="#FF000000"
+                android:textSize="16dp" />
+
+            <TextView
+                android:id="@+id/mini_widget_line5"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:paddingTop="5dp"
+                android:paddingBottom="5dp"
+                android:textColor="#FF000000"
+                android:textSize="16dp" />
+
+            <TextView
+                android:id="@+id/mini_widget_line6"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:paddingTop="5dp"
+                android:paddingBottom="5dp"
+                android:textColor="#FF000000"
+                android:textSize="16dp" />
+
+            <TextView
+                android:id="@+id/mini_widget_line7"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:paddingTop="5dp"
+                android:paddingBottom="5dp"
+                android:textColor="#FF000000"
+                android:textSize="16dp" />
+
+            <TextView
+                android:id="@+id/mini_widget_line8"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:paddingTop="5dp"
+                android:paddingBottom="5dp"
+                android:textColor="#FF000000"
+                android:textSize="16dp" />
+
+            <TextView
+                android:id="@+id/mini_widget_line9"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:paddingTop="5dp"
+                android:paddingBottom="5dp"
+                android:textColor="#FF000000"
+                android:textSize="16dp" />
+
+            <TextView
+                android:id="@+id/mini_widget_line10"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"

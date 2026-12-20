@@ -73,4 +73,12 @@ class EventLinesTest {
 		assertEquals(listOf("여행"), result.lines.map { it.title })
 		assertFalse(result.todayIsEmpty)
 	}
+
+	@Test
+	fun tallerWidgetsHoldMoreLines() {
+		assertEquals("one row", 1, EventsWidget.linesFor(53.3f))
+		assertEquals("two rows", 4, EventsWidget.linesFor(160.7f))
+		assertEquals("three rows", 7, EventsWidget.linesFor(268.1f))
+		assertEquals("four rows", 10, EventsWidget.linesFor(375.5f))
+	}
 }

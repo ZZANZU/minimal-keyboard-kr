@@ -26,7 +26,7 @@ object MiniWidgets {
 	val ALL = listOf(
 		Kind(ClockWidget::class.java, "시계·날짜", "시각과 날짜. 누르면 시계 앱이 열려요. 길게 눌러 가로로 늘릴 수 있어요."),
 		Kind(MemoWidget::class.java, "메모", "아래에 적은 글을 홈 화면에 보여 줘요. 누르면 이 화면이 열려요."),
-		Kind(EventsWidget::class.java, "일정", "오늘 남은 일정, 없으면 내일 일정. 누르면 캘린더가 열려요. 길게 눌러 한 줄 높이로 줄이면 다음 일정 하나만 보여요."),
+		Kind(EventsWidget::class.java, "일정", "오늘 남은 일정, 없으면 내일 일정. 누르면 캘린더가 열려요. 길게 눌러 크기를 바꾸면 그 높이에 들어가는 만큼 보여 줘요(한 줄 높이에 1개, 두 줄에 4개, 세 줄에 7개)."),
 		Kind(UsageWidget::class.java, "사용 시간", "오늘 폰을 쓴 시간과 많이 쓴 앱들. 길게 눌러 크기를 바꾸면 그 높이에 들어가는 만큼 보여 줘요(두 줄 높이에 세 개). 누르면 다시 세요. 시스템 설정에서 '사용 기록 접근'을 허용해야 해요."),
 		Kind(BatteryWidget::class.java, "배터리", "배터리 잔량을 아이콘 한 칸 크기로. 충전 중이면 숫자 위에 번개 표시가 붙어요. 누르면 배터리 설정이 열려요."),
 	)
@@ -195,25 +195,18 @@ object MiniWidgets {
 		val bold = androidx.core.content.res.ResourcesCompat.getFont(context, R.font.kr_bold)
 		val medium = androidx.core.content.res.ResourcesCompat.getFont(context, R.font.kr_medium)
 		val text = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.BLACK }
-		val line = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-			color = android.graphics.Color.BLACK
-			style = android.graphics.Paint.Style.STROKE
-			strokeWidth = context.resources.getDimension(R.dimen.mini_widget_rim)
-			strokeCap = android.graphics.Paint.Cap.ROUND
-			strokeJoin = android.graphics.Paint.Join.ROUND
-		}
 		// No frame: the text starts in line with the icons' left edge.
 		val left = 2 * dp
 
 		// Title, with a refresh mark in the corner (tapping the widget recounts).
 		text.typeface = bold; text.textSize = 13 * dp
 		canvas.drawText("사용 시간", left, 24 * dp, text)
-		val rx = w - 9 * dp; val ry = 19 * dp; val rr = 6 * dp
-		// A clockwise arc from 3 o'clock round to 1 o'clock, with an arrowhead on its end.
-		canvas.drawArc(rx - rr, ry - rr, rx + rr, ry + rr, 0f, 300f, false, line)
-		val ex = rx + rr * 0.5f; val ey = ry - rr * 0.866f; val head = 4.5f * dp
-		canvas.drawLine(ex, ey, ex - 0.342f * head, ey - 0.940f * head, line)
-		canvas.drawLine(ex, ey, ex - 0.985f * head, ey + 0.174f * head, line)
+		androidx.core.content.ContextCompat.getDrawable(context, R.drawable.ic_refresh)?.let {
+			val size = (18 * dp).toInt()
+			val x = w - size - (1 * dp).toInt(); val y = (9 * dp).toInt()
+			it.setBounds(x, y, x + size, y + size)
+			it.draw(canvas)
+		}
 
 		if (usage == null) {
 			text.typeface = medium; text.textSize = 14 * dp
@@ -288,40 +281,45 @@ class MemoWidget : AppWidgetProvider() {
 }
 
 /**
- * Two rows tall it lists up to four lines; shrunk to one row it shows only the next event.
- * Redrawn when an event starts or ends (alarm), when the calendar changes (observer in [App])
- * and every half hour as a fallback.
+ * As many lines as the widget's height holds: one in a single row, four in two rows, seven in
+ * three. Redrawn when an event starts or ends (alarm), when the calendar changes (observer in
+ * [App]) and every half hour as a fallback.
  */
 class EventsWidget : AppWidgetProvider() {
 	override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
 		val now = System.currentTimeMillis()
 		val events = MiniWidgets.events(context, now)
 		val zone = java.time.ZoneId.systemDefault()
+		val dp = context.resources.displayMetrics.density
+		val rowDp = context.resources.getDimension(R.dimen.mini_widget_row) / dp
+		val iconDp = context.resources.getDimension(R.dimen.icon_widget_icon) / dp
 		var nextChange = Long.MAX_VALUE
 		for (id in ids) {
-			val tall = manager.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 200) >= TALL_FROM_DP
-			val views = RemoteViews(context.packageName, if (tall) R.layout.mini_widget_list else R.layout.mini_widget_text)
-			val rows: List<CharSequence> = if (events == null) {
-				listOf("캘린더 권한이 필요해요", "눌러서 허용해 주세요")
+			// Launcher rows this widget spans, from the height the launcher reports (two if unknown).
+			val height = manager.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0)
+			val rows = if (height > 0) maxOf(1, Math.round(height / rowDp)) else 2
+			// The frame ends at the bottom of the last row's icons.
+			val frameDp = (rows - 1) * rowDp + iconDp
+			val lines = linesFor(frameDp)
+			val views = RemoteViews(context.packageName, R.layout.mini_widget_list)
+			if (android.os.Build.VERSION.SDK_INT >= 31) {
+				views.setViewLayoutHeight(R.id.mini_widget_frame, frameDp, android.util.TypedValue.COMPLEX_UNIT_DIP)
+			}
+			val shown: List<CharSequence> = if (events == null) {
+				if (lines >= 2) listOf("캘린더 권한이 필요해요", "눌러서 허용해 주세요") else listOf("캘린더 권한 필요 (눌러서 허용)")
 			} else {
-				val result = EventLines.build(events, now, zone, if (tall) LINE_IDS.size else 1)
+				val result = EventLines.build(events, now, zone, lines)
 				nextChange = minOf(nextChange, result.nextChange)
 				when {
-					tall -> MiniWidgets.eventRows(context, result)
-					// One row: the next event, or that there is none today.
+					lines >= 2 -> MiniWidgets.eventRows(context, result)
+					// One line: the next event, or that there is none today.
 					result.todayIsEmpty -> listOf("오늘 남은 일정이 없어요")
 					else -> listOf(MiniWidgets.eventText(context, EventLines.build(events, now, zone, 2).lines.first()))
 				}
 			}
-			if (tall) {
-				for ((i, lineId) in LINE_IDS.withIndex()) {
-					views.setViewVisibility(lineId, if (i < rows.size) android.view.View.VISIBLE else android.view.View.GONE)
-					if (i < rows.size) views.setTextViewText(lineId, rows[i])
-				}
-			} else {
-				views.setTextViewText(R.id.mini_widget_value, rows.first())
-				views.setInt(R.id.mini_widget_value, "setMaxLines", 1)
-				views.setTextViewTextSize(R.id.mini_widget_value, android.util.TypedValue.COMPLEX_UNIT_DIP, 16f)
+			for ((i, lineId) in LINE_IDS.withIndex()) {
+				views.setViewVisibility(lineId, if (i < shown.size) android.view.View.VISIBLE else android.view.View.GONE)
+				if (i < shown.size) views.setTextViewText(lineId, shown[i])
 			}
 			MiniWidgets.open(context, views, if (events == null) {
 				Intent(context, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_OPEN_WIDGETS, true)
@@ -356,9 +354,12 @@ class EventsWidget : AppWidgetProvider() {
 
 	companion object {
 		private const val ACTION_REDRAW = "io.github.rickybrent.minimal_symlayer_keyboard.EVENTS_REDRAW"
-		/** A two-row widget reports about 190dp here, a one-row one about 85dp. */
-		private const val TALL_FROM_DP = 130
-		val LINE_IDS = intArrayOf(R.id.mini_widget_line1, R.id.mini_widget_line2, R.id.mini_widget_line3, R.id.mini_widget_line4)
+		val LINE_IDS = intArrayOf(
+			R.id.mini_widget_line1, R.id.mini_widget_line2, R.id.mini_widget_line3, R.id.mini_widget_line4, R.id.mini_widget_line5,
+			R.id.mini_widget_line6, R.id.mini_widget_line7, R.id.mini_widget_line8, R.id.mini_widget_line9, R.id.mini_widget_line10)
+
+		/** A line takes about 33dp; the frame keeps about 8dp clear at top and bottom. */
+		fun linesFor(frameDp: Float): Int = ((frameDp - 16) / 33).toInt().coerceIn(1, LINE_IDS.size)
 	}
 }
 
