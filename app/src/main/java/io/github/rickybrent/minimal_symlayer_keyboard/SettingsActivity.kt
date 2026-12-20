@@ -17,12 +17,29 @@ import androidx.preference.PreferenceDataStore
 import androidx.preference.PreferenceFragmentCompat
 
 /**
- * Settings: a home screen (status card + menu) and one screen per topic.
- * The header stays fixed and the title follows the screen; Back goes up one level.
+ * The app's screens: bottom tabs for the main areas (keyboard settings, icons, how to use the
+ * keyboard), and under the keyboard tab one screen per topic.
+ * The header stays fixed and the title follows the screen; Back goes up one level, then to the
+ * first tab, then out.
  */
 class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPreferenceStartFragmentCallback {
 
 	private lateinit var toolbar: Toolbar
+
+	/** The main areas. More can be added here as the app grows beyond the keyboard. */
+	private enum class Tab(val label: String, val title: String?, val icon: Int, val create: () -> androidx.fragment.app.Fragment) {
+		KEYBOARD("키보드", null, R.drawable.ic_tab_keyboard, { HomeFragment() }),
+		ICONS("아이콘", "아이콘 바꾸기", R.drawable.ic_tab_icons, { IconThemeFragment() }),
+		USAGE("사용법", "키보드 사용법", R.drawable.ic_tab_usage, { UsageFragment() }),
+	}
+
+	private var tab = Tab.KEYBOARD
+	private val tabViews = HashMap<Tab, android.view.View>()
+
+	// Back on another tab's first screen returns to the keyboard tab before leaving the app.
+	private val backToFirstTab = object : androidx.activity.OnBackPressedCallback(false) {
+		override fun handleOnBackPressed() = selectTab(Tab.KEYBOARD)
+	}
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
@@ -32,11 +49,12 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
 		supportActionBar?.setDisplayShowTitleEnabled(false)
 		toolbar.setNavigationOnClickListener { onBackPressedDispatcher.onBackPressed() }
 
+		buildTabs()
+		onBackPressedDispatcher.addCallback(this, backToFirstTab)
 		if (savedInstanceState == null) {
-			supportFragmentManager.beginTransaction()
-				.replace(R.id.settings, HomeFragment())
-				.commitNow()
-			if (intent.getBooleanExtra(EXTRA_OPEN_ICONS, false)) openIcons()
+			selectTab(if (intent.getBooleanExtra(EXTRA_OPEN_ICONS, false)) Tab.ICONS else Tab.KEYBOARD)
+		} else {
+			tab = Tab.values()[savedInstanceState.getInt(STATE_TAB, 0)]
 		}
 		supportFragmentManager.addOnBackStackChangedListener { updateHeader() }
 		updateHeader()
@@ -44,22 +62,63 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
 
 	override fun onNewIntent(intent: Intent) {
 		super.onNewIntent(intent)
-		if (intent.getBooleanExtra(EXTRA_OPEN_ICONS, false) &&
-			supportFragmentManager.findFragmentById(R.id.settings) !is IconThemeFragment) openIcons()
+		// An empty icon widget was tapped: go straight to the icons tab.
+		if (intent.getBooleanExtra(EXTRA_OPEN_ICONS, false) && tab != Tab.ICONS) selectTab(Tab.ICONS)
 	}
 
-	/** An empty icon widget was tapped: go straight to 아이콘 바꾸기. */
-	private fun openIcons() {
-		val fragment = IconThemeFragment()
-		fragment.arguments = Bundle().apply { putString(ARG_TITLE, "아이콘 바꾸기") }
+	override fun onSaveInstanceState(outState: Bundle) {
+		super.onSaveInstanceState(outState)
+		outState.putInt(STATE_TAB, tab.ordinal)
+	}
+
+	private fun buildTabs() {
+		val bar = findViewById<android.widget.LinearLayout>(R.id.bottom_nav)
+		val dp = resources.displayMetrics.density
+		val tint = ContextCompat.getColorStateList(this, R.color.eink_tab_text)
+		for (t in Tab.values()) {
+			val item = android.widget.LinearLayout(this).apply {
+				orientation = android.widget.LinearLayout.HORIZONTAL
+				gravity = android.view.Gravity.CENTER
+				setBackgroundResource(R.drawable.eink_tab)
+				minimumHeight = (48 * dp).toInt()
+				contentDescription = t.label
+				setOnClickListener { selectTab(t) }
+			}
+			item.addView(android.widget.ImageView(this).apply {
+				setImageResource(t.icon)
+				imageTintList = tint
+				isDuplicateParentStateEnabled = true
+			}, android.widget.LinearLayout.LayoutParams((24 * dp).toInt(), (24 * dp).toInt()))
+			item.addView(EinkBoldText(this).apply {
+				text = t.label
+				setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16f)
+				setTextColor(tint)
+				isDuplicateParentStateEnabled = true
+				setPadding((8 * dp).toInt(), 0, 0, 0)
+			})
+			bar.addView(item, android.widget.LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+				marginStart = (4 * dp).toInt(); marginEnd = (4 * dp).toInt()
+			})
+			tabViews[t] = item
+		}
+	}
+
+	/** Show a tab's first screen, dropping whatever was open on top. */
+	private fun selectTab(target: Tab) {
+		tab = target
+		supportFragmentManager.popBackStackImmediate(null, androidx.fragment.app.FragmentManager.POP_BACK_STACK_INCLUSIVE)
+		val fragment = target.create()
+		target.title?.let { fragment.arguments = Bundle().apply { putString(ARG_TITLE, it) } }
 		supportFragmentManager.beginTransaction()
 			.replace(R.id.settings, fragment)
-			.addToBackStack(null)
-			.commit()
+			.commitNow()
+		updateHeader()
 	}
 
 	/** Title of the current screen, and a back arrow on every screen but home. */
 	private fun updateHeader() {
+		for ((t, view) in tabViews) view.isSelected = t == tab
+		backToFirstTab.isEnabled = supportFragmentManager.backStackEntryCount == 0 && tab != Tab.KEYBOARD
 		val fragment = supportFragmentManager.findFragmentById(R.id.settings)
 		findViewById<android.widget.TextView>(R.id.toolbar_title).text =
 			fragment?.arguments?.getString(ARG_TITLE) ?: getString(R.string.app_name)
@@ -99,6 +158,7 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
 	companion object {
 		const val ARG_TITLE = "title"
 		const val EXTRA_OPEN_ICONS = "open_icons"
+		private const val STATE_TAB = "tab"
 	}
 
 	class AboutFragment : PreferenceFragmentCompat() {
