@@ -463,14 +463,9 @@ class WidgetsFragment : Fragment() {
 	/** Real numbers if usage access is on, otherwise an example. */
 	private fun fillUsage(preview: View) {
 		val ctx = requireContext()
-		val real = MiniWidgets.usageRows(ctx, System.currentTimeMillis(), EventsWidget.LINE_IDS.size - 1)
-		val rows = real ?: listOf("(예시) 1시간 21분", "22분  전화", "18분  카카오톡")
-		for ((i, id) in EventsWidget.LINE_IDS.withIndex()) {
-			val line = preview.findViewById<TextView>(id)
-			line.visibility = if (i < rows.size) View.VISIBLE else View.GONE
-			if (i < rows.size) line.text = rows[i]
-		}
-		preview.findViewById<TextView>(EventsWidget.LINE_IDS[0]).setTextSize(TypedValue.COMPLEX_UNIT_DIP, if (real != null) 24f else 16f)
+		val usage = MiniWidgets.usage(ctx, System.currentTimeMillis(), 3)
+			?: MiniWidgets.Usage(81 * 60_000L, listOf("전화 (예시)" to 22 * 60_000L, "카카오톡" to 18 * 60_000L, "Chrome" to 13 * 60_000L))
+		preview.findViewById<android.widget.ImageView>(R.id.mini_widget_picture).setImageBitmap(MiniWidgets.usagePicture(ctx, usage))
 	}
 
 	override fun onResume() {
@@ -509,11 +504,14 @@ class WidgetsFragment : Fragment() {
 			val usage = kind.provider == UsageWidget::class.java
 			val preview = inflater.inflate(when {
 				clock -> R.layout.mini_widget_clock
-				events || usage -> R.layout.mini_widget_list
+				events -> R.layout.mini_widget_list
+				usage -> R.layout.mini_widget_image
 				else -> R.layout.mini_widget_text
 			}, column, false)
 			val cells = when (kind.provider) { BatteryWidget::class.java -> 1; ClockWidget::class.java, UsageWidget::class.java -> 2; else -> 3 }
-			column.addView(preview, LinearLayout.LayoutParams(px(110 * cells), ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = px(8) })
+			// The usage picture is drawn for exactly two columns.
+			val width = if (usage) px(MiniWidgets.USAGE_WIDTH_DP.toInt() + 44) else px(110 * cells)
+			column.addView(preview, LinearLayout.LayoutParams(width, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = px(8) })
 			if (events) {
 				eventsPreview = preview
 				fillEvents(preview)

@@ -27,7 +27,7 @@ object MiniWidgets {
 		Kind(ClockWidget::class.java, "시계·날짜", "시각과 날짜. 누르면 시계 앱이 열려요. 길게 눌러 가로로 늘릴 수 있어요."),
 		Kind(MemoWidget::class.java, "메모", "아래에 적은 글을 홈 화면에 보여 줘요. 누르면 이 화면이 열려요."),
 		Kind(EventsWidget::class.java, "일정", "오늘 남은 일정, 없으면 내일 일정. 누르면 캘린더가 열려요. 길게 눌러 한 줄 높이로 줄이면 다음 일정 하나만 보여요."),
-		Kind(UsageWidget::class.java, "사용 시간", "오늘 폰을 쓴 시간과 많이 쓴 앱 세 개. 시스템 설정에서 '사용 기록 접근'을 허용해야 해요."),
+		Kind(UsageWidget::class.java, "사용 시간", "오늘 폰을 쓴 시간과 많이 쓴 앱 세 개. 누르면 다시 세요. 시스템 설정에서 '사용 기록 접근'을 허용해야 해요."),
 		Kind(BatteryWidget::class.java, "배터리", "배터리 잔량을 아이콘 한 칸 크기로. 충전 중이면 숫자 위에 번개 표시가 붙어요. 누르면 배터리 설정이 열려요."),
 	)
 
@@ -148,8 +148,11 @@ object MiniWidgets {
 			android.app.AppOpsManager.MODE_ALLOWED
 	}
 
-	/** Today's rows: the total, then the most used apps ("22분  KakaoTalk"); null without access. */
-	fun usageRows(context: Context, now: Long, apps: Int): List<CharSequence>? {
+	/** Today's screen time: the total and the most used apps, most used first. */
+	class Usage(val total: Long, val apps: List<Pair<String, Long>>)
+
+	/** Null without usage access. */
+	fun usage(context: Context, now: Long, apps: Int): Usage? {
 		if (!canReadUsage(context)) return null
 		val manager = context.getSystemService(android.app.usage.UsageStatsManager::class.java) ?: return null
 		val from = java.time.LocalDate.now().atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
@@ -175,20 +178,90 @@ object MiniWidgets {
 			pkg !in homes && pm.getLaunchIntentForPackage(pkg) != null &&
 				AppShortcuts.label(context, pkg)?.also { names[pkg] = it } != null
 		}
-		val rows = ArrayList<CharSequence>()
-		rows.add(bold(UsageTally.format(perApp.values.sum())))
-		perApp.entries.filter { it.value >= 60_000 }.sortedByDescending { it.value }.take(apps).mapTo(rows) {
-			val time = UsageTally.format(it.value)
-			android.text.SpannableString("$time  ${names[it.key] ?: it.key}").apply {
-				setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, time.length, 0)
-			}
-		}
-		return rows
+		return Usage(perApp.values.sum(), perApp.entries.filter { it.value >= 60_000 }
+			.sortedByDescending { it.value }.take(apps).map { (names[it.key] ?: it.key) to it.value })
 	}
 
-	private fun bold(text: String): CharSequence = android.text.SpannableString(text).apply {
-		setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, text.length, 0)
+	/**
+	 * The inside of the 사용 시간 widget as one picture, laid out like the system's Screen time
+	 * widget (title, total, three bubbles with the apps' names) but in lines only: the bubbles
+	 * are outlines, there is no tinted card behind.
+	 */
+	fun usagePicture(context: Context, usage: Usage?): android.graphics.Bitmap {
+		val dp = context.resources.displayMetrics.density
+		val w = (USAGE_WIDTH_DP * dp).toInt()
+		val h = context.resources.getDimensionPixelSize(R.dimen.mini_widget_tall)
+		val bitmap = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
+		val canvas = android.graphics.Canvas(bitmap)
+		val bold = androidx.core.content.res.ResourcesCompat.getFont(context, R.font.kr_bold)
+		val medium = androidx.core.content.res.ResourcesCompat.getFont(context, R.font.kr_medium)
+		val text = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.BLACK }
+		val line = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+			color = android.graphics.Color.BLACK
+			style = android.graphics.Paint.Style.STROKE
+			strokeWidth = context.resources.getDimension(R.dimen.mini_widget_rim)
+			strokeCap = android.graphics.Paint.Cap.ROUND
+			strokeJoin = android.graphics.Paint.Join.ROUND
+		}
+		val white = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.WHITE }
+		val left = 14 * dp
+
+		// Title, with a refresh mark in the corner (tapping the widget recounts).
+		text.typeface = bold; text.textSize = 13 * dp
+		canvas.drawText("사용 시간", left, 24 * dp, text)
+		val rx = w - 20 * dp; val ry = 19 * dp; val rr = 6 * dp
+		// A clockwise arc from 3 o'clock round to 1 o'clock, with an arrowhead on its end.
+		canvas.drawArc(rx - rr, ry - rr, rx + rr, ry + rr, 0f, 300f, false, line)
+		val ex = rx + rr * 0.5f; val ey = ry - rr * 0.866f; val head = 4.5f * dp
+		canvas.drawLine(ex, ey, ex - 0.342f * head, ey - 0.940f * head, line)
+		canvas.drawLine(ex, ey, ex - 0.985f * head, ey + 0.174f * head, line)
+
+		if (usage == null) {
+			text.typeface = medium; text.textSize = 14 * dp
+			for ((i, row) in listOf("사용 기록 접근을", "허용해야 해요.", "눌러서 설정하기").withIndex()) {
+				canvas.drawText(row, left, (58 + i * 24) * dp, text)
+			}
+			return bitmap
+		}
+
+		text.typeface = bold; text.textSize = 24 * dp
+		canvas.drawText(UsageTally.format(usage.total), left, 56 * dp, text)
+
+		// Bubbles, biggest on top, each overlapping the one below it.
+		val sizes = floatArrayOf(38f, 32f, 28f)
+		val overlap = 6f
+		val centerX = left + sizes[0] / 2 * dp
+		val centers = FloatArray(sizes.size)
+		var top = 64f
+		for (i in sizes.indices) { centers[i] = (top + sizes[i] / 2) * dp; top += sizes[i] - overlap }
+		for (i in usage.apps.indices.reversed()) {
+			val r = sizes[i] / 2 * dp
+			canvas.drawCircle(centerX, centers[i], r, white)
+			canvas.drawCircle(centerX, centers[i], r - line.strokeWidth / 2, line)
+		}
+		for ((i, app) in usage.apps.withIndex()) {
+			val minutes = app.second / 60_000
+			val time = if (minutes < 60) "${minutes}분" else "%d:%02d".format(minutes / 60, minutes % 60)
+			text.typeface = bold; text.textSize = (if (i == 0) 12f else 11f) * dp
+			text.textAlign = android.graphics.Paint.Align.CENTER
+			// Keep the number clear of the bubble above it.
+			val textY = centers[i] + (if (i == 0) 0f else overlap / 2 * dp) - (text.ascent() + text.descent()) / 2
+			canvas.drawText(time, centerX, textY, text)
+			text.textAlign = android.graphics.Paint.Align.LEFT
+			text.typeface = medium; text.textSize = 14 * dp
+			val nameX = left + (sizes[0] + 8) * dp
+			val name = android.text.TextUtils.ellipsize(app.first, android.text.TextPaint(text), w - nameX - 8 * dp, android.text.TextUtils.TruncateAt.END)
+			canvas.drawText(name, 0, name.length, nameX, centers[i] + (if (i == 0) 0f else overlap / 2 * dp) - (text.ascent() + text.descent()) / 2, text)
+		}
+		if (usage.apps.isEmpty()) {
+			text.typeface = medium; text.textSize = 14 * dp
+			canvas.drawText("아직 쓴 앱이 없어요", left, 92 * dp, text)
+		}
+		return bitmap
 	}
+
+	/** Two launcher columns between the icons' outer edges, on the MP01's grid. */
+	const val USAGE_WIDTH_DP = 163f
 
 	/** Level 0..100 and whether it is charging, from the system's last battery report. */
 	fun battery(context: Context): Pair<Int, Boolean>? {
@@ -297,21 +370,23 @@ class EventsWidget : AppWidgetProvider() {
 }
 
 /**
- * Today's screen time: the total on top, then the three most used apps. Redrawn when the screen
- * comes on (receiver in [App]) and every half hour.
+ * Today's screen time: the total, then the three most used apps as bubbles. Redrawn when tapped,
+ * when the screen comes on (receiver in [App]) and every half hour.
  */
 class UsageWidget : AppWidgetProvider() {
 	override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
-		val views = RemoteViews(context.packageName, R.layout.mini_widget_list)
-		val usage = MiniWidgets.usageRows(context, System.currentTimeMillis(), EventsWidget.LINE_IDS.size - 1)
-		val rows = usage ?: listOf("사용 기록 접근을", "허용해야 해요", "눌러서 설정하기")
-		for ((i, lineId) in EventsWidget.LINE_IDS.withIndex()) {
-			views.setViewVisibility(lineId, if (i < rows.size) android.view.View.VISIBLE else android.view.View.GONE)
-			if (i < rows.size) views.setTextViewText(lineId, rows[i])
+		val views = RemoteViews(context.packageName, R.layout.mini_widget_image)
+		val usage = MiniWidgets.usage(context, System.currentTimeMillis(), 3)
+		views.setImageViewBitmap(R.id.mini_widget_picture, MiniWidgets.usagePicture(context, usage))
+		if (usage == null) {
+			MiniWidgets.open(context, views, Intent(context, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_OPEN_WIDGETS, true))
+		} else {
+			// Tap to recount, as the refresh mark in the corner says.
+			views.setOnClickPendingIntent(R.id.mini_widget, PendingIntent.getBroadcast(context, 0,
+				Intent(context, UsageWidget::class.java).setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE)
+					.putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids),
+				PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
 		}
-		// The total is the headline.
-		views.setTextViewTextSize(EventsWidget.LINE_IDS[0], android.util.TypedValue.COMPLEX_UNIT_DIP, if (usage != null) 24f else 16f)
-		MiniWidgets.open(context, views, Intent(context, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_OPEN_WIDGETS, true))
 		manager.updateAppWidget(ids, views)
 	}
 }
