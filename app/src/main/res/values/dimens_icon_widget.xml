@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="icon_widget_icon">53.3dp</dimen>
+    <dimen name="icon_widget_top">4dp</dimen>
+    <dimen name="icon_widget_gap">6dp</dimen>
+    <dimen name="icon_widget_text">16dp</dimen>
+</resources>

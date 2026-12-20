@@ -6,4 +6,5 @@
     <string name="expand_button_title">고급 설정 펼치기</string>
     <!-- 후원 링크 (카카오페이 송금 링크). 비워 두면 앱에서 후원 버튼이 숨겨져요. -->
     <string name="donate_url" translatable="false">https://link.kakaopay.com/__/gSMdHAw</string>
+    <string name="icon_widget_description" translatable="false">다른 앱 아이콘을 미니멀 폰 기본 아이콘처럼 선 그림으로 보여 줘요. 설정 → 아이콘 바꾸기에서 앱을 골라요.</string>
 </resources>

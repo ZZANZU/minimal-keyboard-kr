@@ -55,6 +55,20 @@
                 android:name="android.view.im"
                 android:resource="@xml/method" />
         </service>
+
+        <!-- 아이콘 바꾸기: a 1x1 widget that looks like a launcher icon and opens the chosen app. -->
+        <receiver
+            android:name=".IconWidget"
+            android:exported="true"
+            android:label="아이콘 바꾸기"
+            android:directBootAware="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/icon_widget_info" />
+        </receiver>
     </application>
 
 </manifest>

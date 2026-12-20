@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sized and spaced to sit in line with the launcher's own icons. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/icon_widget"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:gravity="center_horizontal"
+    android:orientation="vertical">
+
+    <ImageView
+        android:id="@+id/icon_widget_image"
+        android:layout_width="@dimen/icon_widget_icon"
+        android:layout_height="@dimen/icon_widget_icon"
+        android:layout_marginTop="@dimen/icon_widget_top"
+        android:importantForAccessibility="no" />
+
+    <TextView
+        android:id="@+id/icon_widget_label"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/icon_widget_gap"
+        android:ellipsize="end"
+        android:gravity="center_horizontal"
+        android:maxLines="1"
+        android:text="앱 고르기"
+        android:textColor="#FF000000"
+        android:textSize="@dimen/icon_widget_text"
+        android:textStyle="bold" />
+</LinearLayout>

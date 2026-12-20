@@ -36,9 +36,26 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
 			supportFragmentManager.beginTransaction()
 				.replace(R.id.settings, HomeFragment())
 				.commitNow()
+			if (intent.getBooleanExtra(EXTRA_OPEN_ICONS, false)) openIcons()
 		}
 		supportFragmentManager.addOnBackStackChangedListener { updateHeader() }
 		updateHeader()
+	}
+
+	override fun onNewIntent(intent: Intent) {
+		super.onNewIntent(intent)
+		if (intent.getBooleanExtra(EXTRA_OPEN_ICONS, false) &&
+			supportFragmentManager.findFragmentById(R.id.settings) !is IconThemeFragment) openIcons()
+	}
+
+	/** An empty icon widget was tapped: go straight to 아이콘 바꾸기. */
+	private fun openIcons() {
+		val fragment = IconThemeFragment()
+		fragment.arguments = Bundle().apply { putString(ARG_TITLE, "아이콘 바꾸기") }
+		supportFragmentManager.beginTransaction()
+			.replace(R.id.settings, fragment)
+			.addToBackStack(null)
+			.commit()
 	}
 
 	/** Title of the current screen, and a back arrow on every screen but home. */
@@ -81,6 +98,7 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
 
 	companion object {
 		const val ARG_TITLE = "title"
+		const val EXTRA_OPEN_ICONS = "open_icons"
 	}
 
 	class AboutFragment : PreferenceFragmentCompat() {

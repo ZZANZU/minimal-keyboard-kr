@@ -338,3 +338,75 @@ class UsageFragment : Fragment() {
 		}
 	}
 }
+
+/** 아이콘 바꾸기: pick an app, get a line-drawing shortcut for the home screen. */
+class IconThemeFragment : Fragment() {
+	private val worker = java.util.concurrent.Executors.newSingleThreadExecutor()
+
+	override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
+		val ctx = requireContext()
+		val dp = resources.displayMetrics.density
+		fun px(v: Int) = (v * dp).toInt()
+		val ink = ContextCompat.getColor(ctx, R.color.ink)
+		fun text(s: String, sp: Float, bold: Boolean = false) = (if (bold) EinkBoldText(ctx) else TextView(ctx)).apply {
+			text = s
+			setTextColor(ink)
+			setTextSize(TypedValue.COMPLEX_UNIT_SP, sp)
+			setLineSpacing(0f, 1.15f)
+		}
+
+		val column = LinearLayout(ctx).apply {
+			orientation = LinearLayout.VERTICAL
+			setPadding(px(20), px(16), px(16), px(32))
+		}
+		column.addView(text("앱을 고르면 미니멀 폰 기본 아이콘처럼 흰 바탕에 검은 선으로 그린 아이콘을 홈 화면에 놓아요. 원래 아이콘은 홈 화면에서 길게 눌러 지우면 돼요. (앱 목록의 아이콘은 그대로예요)", 16f))
+		column.addView(View(ctx).apply { setBackgroundColor(ink) },
+			LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(2)).apply { topMargin = px(16) })
+
+		val apps = AppShortcuts.launchableApps(ctx)
+		for (app in apps) {
+			val preview = android.widget.ImageView(ctx)
+			val row = LinearLayout(ctx).apply {
+				orientation = LinearLayout.HORIZONTAL
+				gravity = Gravity.CENTER_VERTICAL
+				setBackgroundResource(R.drawable.eink_row)
+				setPadding(0, px(10), 0, px(10))
+				addView(preview, LinearLayout.LayoutParams(px(56), px(56)))
+				addView(text(app.label, 17f, bold = true).apply { setPadding(px(16), 0, 0, 0) })
+				setOnClickListener { choose(app) }
+			}
+			column.addView(row)
+			worker.execute {
+				val bitmap = IconTheme.framed(IconTheme.draw(ctx, app.packageName, app.label, IconTheme.Style.LINES), px(56) * 2)
+				preview.post { preview.setImageBitmap(bitmap) }
+			}
+		}
+		return ScrollView(ctx).apply {
+			setBackgroundColor(ContextCompat.getColor(ctx, R.color.paper))
+			overScrollMode = View.OVER_SCROLL_NEVER
+			addView(column)
+		}
+	}
+
+	override fun onDestroy() {
+		super.onDestroy()
+		worker.shutdownNow()
+	}
+
+	private fun choose(app: AppShortcuts.App) {
+		val ctx = requireContext()
+		val styles = IconTheme.Style.values()
+		AlertDialog.Builder(ctx, R.style.AlertDialogTheme)
+			.setTitle(app.label)
+			.setItems(styles.map { it.label }.toTypedArray()) { _, which ->
+				val message = when (IconWidget.place(ctx, app.packageName, app.label, styles[which])) {
+					IconWidget.Result.ASKED -> null
+					IconWidget.Result.FILLED -> "홈 화면에 놓아 둔 빈 아이콘에 넣었어요"
+					IconWidget.Result.UNSUPPORTED -> "이 홈 화면은 여기서 바로 추가할 수 없어요. 홈 화면의 위젯 목록에서 '아이콘 바꾸기'를 놓은 뒤 다시 골라 주세요"
+				}
+				message?.let { Toast.makeText(ctx, it, Toast.LENGTH_LONG).show() }
+			}
+			.setNegativeButton("취소", null)
+			.show()
+	}
+}

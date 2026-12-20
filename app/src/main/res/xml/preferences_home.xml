@@ -47,6 +47,12 @@
 			android:summary="이모지 키 + 글자로 원하는 앱 열기"
 			app:fragment="io.github.rickybrent.minimal_symlayer_keyboard.AppShortcutsFragment" />
 		<Preference
+			android:key="nav_icons"
+			android:layout="@layout/pref_row_nav"
+			android:title="아이콘 바꾸기"
+			android:summary="다른 앱 아이콘을 미니멀 폰 기본 아이콘처럼 선 그림으로"
+			app:fragment="io.github.rickybrent.minimal_symlayer_keyboard.IconThemeFragment" />
+		<Preference
 			android:key="nav_english"
 			android:layout="@layout/pref_row_nav"
 			android:title="영어 입력"
