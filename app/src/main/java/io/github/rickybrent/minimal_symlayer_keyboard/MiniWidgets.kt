@@ -184,8 +184,7 @@ object MiniWidgets {
 
 	/**
 	 * The inside of the 사용 시간 widget as one picture, laid out like the system's Screen time
-	 * widget (title, total, three bubbles with the apps' names) but in lines only: the bubbles
-	 * are outlines, there is no tinted card behind.
+	 * widget (title, total, the top three apps) but as plain text: no bubbles, no card, no frame.
 	 */
 	fun usagePicture(context: Context, usage: Usage?): android.graphics.Bitmap {
 		val dp = context.resources.displayMetrics.density
@@ -203,13 +202,13 @@ object MiniWidgets {
 			strokeCap = android.graphics.Paint.Cap.ROUND
 			strokeJoin = android.graphics.Paint.Join.ROUND
 		}
-		val white = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.WHITE }
-		val left = 14 * dp
+		// No frame: the text starts in line with the icons' left edge.
+		val left = 2 * dp
 
 		// Title, with a refresh mark in the corner (tapping the widget recounts).
 		text.typeface = bold; text.textSize = 13 * dp
 		canvas.drawText("사용 시간", left, 24 * dp, text)
-		val rx = w - 20 * dp; val ry = 19 * dp; val rr = 6 * dp
+		val rx = w - 9 * dp; val ry = 19 * dp; val rr = 6 * dp
 		// A clockwise arc from 3 o'clock round to 1 o'clock, with an arrowhead on its end.
 		canvas.drawArc(rx - rr, ry - rr, rx + rr, ry + rr, 0f, 300f, false, line)
 		val ex = rx + rr * 0.5f; val ey = ry - rr * 0.866f; val head = 4.5f * dp
@@ -227,31 +226,17 @@ object MiniWidgets {
 		text.typeface = bold; text.textSize = 24 * dp
 		canvas.drawText(UsageTally.format(usage.total), left, 56 * dp, text)
 
-		// Bubbles, biggest on top, each overlapping the one below it.
-		val sizes = floatArrayOf(38f, 32f, 28f)
-		val overlap = 6f
-		val centerX = left + sizes[0] / 2 * dp
-		val centers = FloatArray(sizes.size)
-		var top = 64f
-		for (i in sizes.indices) { centers[i] = (top + sizes[i] / 2) * dp; top += sizes[i] - overlap }
-		for (i in usage.apps.indices.reversed()) {
-			val r = sizes[i] / 2 * dp
-			canvas.drawCircle(centerX, centers[i], r, white)
-			canvas.drawCircle(centerX, centers[i], r - line.strokeWidth / 2, line)
-		}
+		// The most used apps: time in bold, name beside it, in two columns.
+		val times = usage.apps.map { UsageTally.format(it.second) }
+		text.typeface = bold; text.textSize = 15 * dp
+		val nameX = left + (times.maxOfOrNull { text.measureText(it) } ?: 0f) + 10 * dp
 		for ((i, app) in usage.apps.withIndex()) {
-			val minutes = app.second / 60_000
-			val time = if (minutes < 60) "${minutes}분" else "%d:%02d".format(minutes / 60, minutes % 60)
-			text.typeface = bold; text.textSize = (if (i == 0) 12f else 11f) * dp
-			text.textAlign = android.graphics.Paint.Align.CENTER
-			// Keep the number clear of the bubble above it.
-			val textY = centers[i] + (if (i == 0) 0f else overlap / 2 * dp) - (text.ascent() + text.descent()) / 2
-			canvas.drawText(time, centerX, textY, text)
-			text.textAlign = android.graphics.Paint.Align.LEFT
-			text.typeface = medium; text.textSize = 14 * dp
-			val nameX = left + (sizes[0] + 8) * dp
-			val name = android.text.TextUtils.ellipsize(app.first, android.text.TextPaint(text), w - nameX - 8 * dp, android.text.TextUtils.TruncateAt.END)
-			canvas.drawText(name, 0, name.length, nameX, centers[i] + (if (i == 0) 0f else overlap / 2 * dp) - (text.ascent() + text.descent()) / 2, text)
+			val y = (86 + i * 26) * dp
+			text.typeface = bold
+			canvas.drawText(times[i], left, y, text)
+			text.typeface = medium
+			val name = android.text.TextUtils.ellipsize(app.first, android.text.TextPaint(text), w - nameX - 2 * dp, android.text.TextUtils.TruncateAt.END)
+			canvas.drawText(name, 0, name.length, nameX, y, text)
 		}
 		if (usage.apps.isEmpty()) {
 			text.typeface = medium; text.textSize = 14 * dp
@@ -370,7 +355,7 @@ class EventsWidget : AppWidgetProvider() {
 }
 
 /**
- * Today's screen time: the total, then the three most used apps as bubbles. Redrawn when tapped,
+ * Today's screen time: the total, then the three most used apps. Redrawn when tapped,
  * when the screen comes on (receiver in [App]) and every half hour.
  */
 class UsageWidget : AppWidgetProvider() {
