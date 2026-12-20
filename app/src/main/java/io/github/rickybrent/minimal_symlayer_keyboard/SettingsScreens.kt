@@ -359,7 +359,7 @@ class IconThemeFragment : Fragment() {
 			orientation = LinearLayout.VERTICAL
 			setPadding(px(20), px(16), px(16), px(32))
 		}
-		column.addView(text("앱을 고르면 미니멀 폰 기본 아이콘처럼 흰 바탕에 검은 선으로 그린 아이콘을 홈 화면에 놓아요. 원래 아이콘은 홈 화면에서 길게 눌러 지우면 돼요. (앱 목록의 아이콘은 그대로예요)", 16f))
+		column.addView(text("앱을 고르면 미니멀 폰 기본 아이콘처럼 흰 바탕에 검은 선으로 그린 아이콘을 홈 화면에 놓아요. 원래 아이콘은 홈 화면에서 길게 눌러 지우면 돼요. 이미 놓은 앱을 다시 고르면 모양(선 그림/글자)만 바뀌어요. (앱 목록의 아이콘은 그대로예요)", 16f))
 		column.addView(View(ctx).apply { setBackgroundColor(ink) },
 			LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(2)).apply { topMargin = px(16) })
 
@@ -408,6 +408,7 @@ class IconThemeFragment : Fragment() {
 			.setItems(styles.map { it.label }.toTypedArray()) { _, which ->
 				val message = when (IconWidget.place(ctx, app.packageName, app.label, styles[which])) {
 					IconWidget.Result.ASKED -> null
+					IconWidget.Result.RESTYLED -> "홈 화면에 있는 아이콘을 이 모양으로 바꿨어요"
 					IconWidget.Result.FILLED -> "홈 화면에 놓아 둔 빈 아이콘에 넣었어요"
 					IconWidget.Result.UNSUPPORTED -> "이 홈 화면은 여기서 바로 추가할 수 없어요. 홈 화면의 위젯 목록에서 '아이콘 바꾸기'를 놓은 뒤 다시 골라 주세요"
 				}

@@ -43,7 +43,7 @@ class IconWidget : AppWidgetProvider() {
 		for (id in ids) pictureFile(context, id).delete()
 	}
 
-	enum class Result { ASKED, FILLED, UNSUPPORTED }
+	enum class Result { ASKED, FILLED, RESTYLED, UNSUPPORTED }
 
 	companion object {
 		private const val ACTION_PLACED = "io.github.rickybrent.minimal_symlayer_keyboard.ICON_WIDGET_PLACED"
@@ -84,20 +84,27 @@ class IconWidget : AppWidgetProvider() {
 		 */
 		fun place(context: Context, packageName: String, label: String, style: IconTheme.Style): Result {
 			val manager = AppWidgetManager.getInstance(context)
+			// Already on the home screen: redraw it in the chosen style instead of adding a second one.
+			val placed = manager.getAppWidgetIds(provider(context))
+				.filter { prefs(context).getString(key(it), null)?.startsWith("$packageName\n") == true }
+			if (placed.isNotEmpty()) {
+				for (id in placed) assign(context, id, packageName, label, style)
+				return Result.RESTYLED
+			}
 			val empty = manager.getAppWidgetIds(provider(context)).firstOrNull { !prefs(context).contains(key(it)) }
 			if (empty != null) {
 				assign(context, empty, packageName, label, style)
 				return Result.FILLED
 			}
 			if (!manager.isRequestPinAppWidgetSupported) return Result.UNSUPPORTED
-			val placed = Intent(context, IconWidget::class.java)
+			val onPlaced = Intent(context, IconWidget::class.java)
 				.setAction(ACTION_PLACED)
 				.setData(Uri.parse("iconwidget://$packageName/${style.name}"))
 				.putExtra(EXTRA_PACKAGE, packageName)
 				.putExtra(EXTRA_LABEL, label)
 				.putExtra(EXTRA_STYLE, style.name)
 			// Mutable: the launcher adds the widget id to it.
-			val callback = PendingIntent.getBroadcast(context, 0, placed,
+			val callback = PendingIntent.getBroadcast(context, 0, onPlaced,
 				PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE)
 			// Show the drawing itself in the launcher's "add to home screen" sheet.
 			val preview = RemoteViews(context.packageName, R.layout.icon_widget).apply {
