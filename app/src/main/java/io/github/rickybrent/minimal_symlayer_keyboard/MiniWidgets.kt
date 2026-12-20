@@ -27,7 +27,7 @@ object MiniWidgets {
 		Kind(ClockWidget::class.java, "시계·날짜", "시각과 날짜. 누르면 시계 앱이 열려요. 길게 눌러 가로로 늘릴 수 있어요."),
 		Kind(MemoWidget::class.java, "메모", "아래에 적은 글을 홈 화면에 보여 줘요. 누르면 이 화면이 열려요."),
 		Kind(EventsWidget::class.java, "일정", "오늘 남은 일정, 없으면 내일 일정. 누르면 캘린더가 열려요. 길게 눌러 크기를 바꾸면 그 높이에 들어가는 만큼 보여 줘요(한 줄 높이에 1개, 두 줄에 4개, 세 줄에 7개)."),
-		Kind(UsageWidget::class.java, "사용 시간", "오늘 폰을 쓴 시간과 많이 쓴 앱들. 길게 눌러 크기를 바꾸면 그 높이에 들어가는 만큼 보여 줘요(두 줄 높이에 다섯 개). 누르면 다시 세요. 시스템 설정에서 '사용 기록 접근'을 허용해야 해요."),
+		Kind(UsageWidget::class.java, "사용 시간", "오늘 폰을 쓴 시간과 많이 쓴 앱들. 길게 눌러 크기를 바꾸면 그 높이에 들어가는 만큼 보여 줘요(두 줄 높이에 여섯 개쯤). 누르면 다시 세요. 시스템 설정에서 '사용 기록 접근'을 허용해야 해요."),
 		Kind(BatteryWidget::class.java, "배터리", "배터리 잔량을 아이콘 한 칸 크기로. 충전 중이면 숫자 위에 번개 표시가 붙어요. 누르면 배터리 설정이 열려요."),
 	)
 
@@ -217,7 +217,7 @@ object MiniWidgets {
 		}
 
 		text.typeface = bold; text.textSize = 24 * dp
-		canvas.drawText(UsageTally.format(usage.total), left, 56 * dp, text)
+		canvas.drawText(UsageTally.format(usage.total), left, 53 * dp, text)
 
 		// The most used apps: time in bold, name beside it, in two columns.
 		val times = usage.apps.map { UsageTally.format(it.second) }
@@ -242,10 +242,10 @@ object MiniWidgets {
 	/** Two launcher columns between the icons' outer edges, and two rows, on the MP01's grid. */
 	const val USAGE_WIDTH_DP = 163f
 	const val USAGE_HEIGHT_DP = 160.7f
-	private const val USAGE_FIRST_ROW_DP = 86f
-	private const val USAGE_ROW_DP = 26f
+	private const val USAGE_FIRST_ROW_DP = 79f
+	private const val USAGE_ROW_DP = 22.5f
 
-	/** How many app rows fit under the total in a widget this tall: none in one row, three in two, more beyond. */
+	/** How many app rows fit under the total in a widget this tall: none in one row, four in two, more beyond. */
 	fun usageRowsFor(heightDp: Float): Int =
 		if (heightDp < USAGE_FIRST_ROW_DP + 6) 0 else ((heightDp - USAGE_FIRST_ROW_DP - 6) / USAGE_ROW_DP).toInt() + 1
 

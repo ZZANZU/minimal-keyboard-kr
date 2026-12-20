@@ -63,7 +63,7 @@ class UsageTallyTest {
 	@Test
 	fun tallerWidgetsShowMoreApps() {
 		assertEquals("one row: the total only", 0, MiniWidgets.usageRowsFor(60f))
-		assertEquals("two rows", 3, MiniWidgets.usageRowsFor(160.7f))
-		assertEquals("three rows", 7, MiniWidgets.usageRowsFor(268f))
+		assertEquals("two rows", 4, MiniWidgets.usageRowsFor(160.7f))
+		assertEquals("three rows", 9, MiniWidgets.usageRowsFor(268f))
 	}
 }
