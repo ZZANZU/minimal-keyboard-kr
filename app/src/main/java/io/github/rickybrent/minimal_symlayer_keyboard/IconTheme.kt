@@ -59,6 +59,23 @@ object IconTheme {
 		return bitmap
 	}
 
+	/**
+	 * Whether the icon has a coloured (not white, not see-through) background. Those are the ones
+	 * the launcher turns into grey slabs; icons on white already look close to the phone's own.
+	 */
+	fun hasColouredBackground(context: Context, packageName: String): Boolean {
+		val icon = appIcon(context, packageName) ?: return false
+		val bitmap = render(icon)
+		// Just inside the visible middle, at the centre of each side (corners are cut off by the mask).
+		val near = SIZE * 22 / 108
+		val far = SIZE - near
+		val mid = SIZE / 2
+		return listOf(mid to near, mid to far, near to mid, far to mid).count { (x, y) ->
+			val p = bitmap.getPixel(x, y)
+			Color.red(p) < 240 || Color.green(p) < 240 || Color.blue(p) < 240
+		} >= 3
+	}
+
 	fun draw(context: Context, packageName: String, label: String, style: Style): Bitmap = when (style) {
 		Style.LINES -> lines(context, packageName) ?: letter(context, label)
 		Style.LETTER -> letter(context, label)

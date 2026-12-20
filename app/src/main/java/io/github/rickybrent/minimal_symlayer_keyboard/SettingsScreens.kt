@@ -363,8 +363,15 @@ class IconThemeFragment : Fragment() {
 		column.addView(View(ctx).apply { setBackgroundColor(ink) },
 			LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(2)).apply { topMargin = px(16) })
 
-		val apps = AppShortcuts.launchableApps(ctx)
-		for (app in apps) {
+		// Apps with a coloured icon background first: those are the ones worth replacing.
+		val (coloured, plain) = AppShortcuts.launchableApps(ctx).partition { IconTheme.hasColouredBackground(ctx, it.packageName) }
+		fun heading(title: String, note: String) {
+			column.addView(text(title, 17f, bold = true).apply { setPadding(0, px(22), 0, px(4)) })
+			column.addView(text(note, 15f).apply { setPadding(0, 0, 0, px(8)) })
+		}
+		for ((index, app) in (coloured + plain).withIndex()) {
+			if (index == 0 && coloured.isNotEmpty()) heading("배경색이 있는 아이콘", "홈 화면에서 회색 덩어리로 보이는 아이콘이에요")
+			if (index == coloured.size && plain.isNotEmpty()) heading("흰 바탕 아이콘", "그대로 둬도 기본 아이콘과 비슷하게 보여요")
 			val preview = android.widget.ImageView(ctx)
 			val row = LinearLayout(ctx).apply {
 				orientation = LinearLayout.HORIZONTAL
