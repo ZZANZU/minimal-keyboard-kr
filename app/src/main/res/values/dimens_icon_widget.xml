@@ -7,4 +7,6 @@
     <!-- Mini widgets: a frame as tall as an icon, its sides in line with the icons' sides. -->
     <dimen name="mini_widget_side">22dp</dimen>
     <dimen name="mini_widget_rim">2dp</dimen>
+    <!-- One launcher row (107.4dp on the MP01's 4x4 grid) plus an icon. -->
+    <dimen name="mini_widget_tall">160.7dp</dimen>
 </resources>

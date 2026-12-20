@@ -4,6 +4,8 @@
 
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Only for the 일정 widget; asked for when that widget is added. Events never leave the phone. -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
     <!-- Only for 이모지 키 + O (type a verification code); off until the user turns it on. -->
     <uses-permission android:name="android.permission.READ_SMS" />
 
@@ -96,6 +98,19 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/mini_widget_memo" />
+        </receiver>
+
+        <receiver
+            android:name=".EventsWidget"
+            android:exported="true"
+            android:label="일정"
+            android:directBootAware="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/mini_widget_events" />
         </receiver>
 
         <receiver

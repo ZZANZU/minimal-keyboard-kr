@@ -422,6 +422,42 @@ class IconThemeFragment : Fragment() {
 
 /** 위젯: the mini widgets, each with a live preview and a button that puts it on the home screen. */
 class WidgetsFragment : Fragment() {
+	private var eventsPreview: View? = null
+
+	// The 일정 widget needs the calendar; ask when it is added, then go on to add it.
+	private val calendarPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+		val ctx = requireContext()
+		if (granted) {
+			MiniWidgets.watchCalendar(ctx)
+			MiniWidgets.refresh(ctx, EventsWidget::class.java)
+			eventsPreview?.let { fillEvents(it) }
+			addToHome(MiniWidgets.ALL.first { it.provider == EventsWidget::class.java })
+		} else {
+			Toast.makeText(ctx, "캘린더 권한이 없어서 일정을 보여 줄 수 없어요", Toast.LENGTH_LONG).show()
+		}
+	}
+
+	private fun addToHome(kind: MiniWidgets.Kind) {
+		val ctx = requireContext()
+		if (!MiniWidgets.place(ctx, kind)) {
+			Toast.makeText(ctx, "이 홈 화면은 여기서 바로 추가할 수 없어요. 홈 화면의 위젯 목록에서 '${kind.name}'을(를) 놓아 주세요", Toast.LENGTH_LONG).show()
+		}
+	}
+
+	/** Real events if the calendar can be read, otherwise an example. */
+	private fun fillEvents(preview: View) {
+		val ctx = requireContext()
+		val now = System.currentTimeMillis()
+		val rows = MiniWidgets.events(ctx, now)
+			?.let { MiniWidgets.eventRows(ctx, EventLines.build(it, now, java.time.ZoneId.systemDefault(), EventsWidget.LINE_IDS.size)) }
+			?: listOf("(예시) 10:00  영어 수업", "(예시) 19:00  저녁 약속")
+		for ((i, id) in EventsWidget.LINE_IDS.withIndex()) {
+			val line = preview.findViewById<TextView>(id)
+			line.visibility = if (i < rows.size) View.VISIBLE else View.GONE
+			if (i < rows.size) line.text = rows[i]
+		}
+		preview.findViewById<TextView>(R.id.mini_widget_caption).text = "일정"
+	}
 	override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
 		val ctx = requireContext()
 		val dp = resources.displayMetrics.density
@@ -448,10 +484,19 @@ class WidgetsFragment : Fragment() {
 
 			// The widget's own layout, at the width it has on the home screen.
 			val clock = kind.provider == ClockWidget::class.java
-			val preview = inflater.inflate(if (clock) R.layout.mini_widget_clock else R.layout.mini_widget_text, column, false)
+			val events = kind.provider == EventsWidget::class.java
+			val preview = inflater.inflate(when {
+				clock -> R.layout.mini_widget_clock
+				events -> R.layout.mini_widget_list
+				else -> R.layout.mini_widget_text
+			}, column, false)
 			val cells = when (kind.provider) { BatteryWidget::class.java -> 1; ClockWidget::class.java -> 2; else -> 3 }
 			column.addView(preview, LinearLayout.LayoutParams(px(110 * cells), ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = px(8) })
-			val value = preview.findViewById<TextView>(R.id.mini_widget_value)
+			if (events) {
+				eventsPreview = preview
+				fillEvents(preview)
+			}
+			val value: TextView by lazy { preview.findViewById<TextView>(R.id.mini_widget_value) }
 			val caption = preview.findViewById<TextView>(R.id.mini_widget_caption)
 
 			when (kind.provider) {
@@ -495,8 +540,10 @@ class WidgetsFragment : Fragment() {
 			val add = androidx.appcompat.widget.AppCompatButton(ContextThemeWrapper(ctx, R.style.Eink_Button), null, 0).apply {
 				text = "홈 화면에 추가"
 				setOnClickListener {
-					if (!MiniWidgets.place(ctx, kind)) {
-						Toast.makeText(ctx, "이 홈 화면은 여기서 바로 추가할 수 없어요. 홈 화면의 위젯 목록에서 '${kind.name}'을(를) 놓아 주세요", Toast.LENGTH_LONG).show()
+					if (events && !MiniWidgets.canReadCalendar(ctx)) {
+						calendarPermission.launch(Manifest.permission.READ_CALENDAR)
+					} else {
+						addToHome(kind)
 					}
 				}
 			}

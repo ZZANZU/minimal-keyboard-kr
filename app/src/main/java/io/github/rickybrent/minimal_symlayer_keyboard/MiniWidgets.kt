@@ -11,6 +11,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.BatteryManager
 import android.provider.AlarmClock
+import android.provider.CalendarContract.Instances
 import android.widget.RemoteViews
 import androidx.core.content.edit
 
@@ -25,6 +26,7 @@ object MiniWidgets {
 	val ALL = listOf(
 		Kind(ClockWidget::class.java, "시계·날짜", "시각과 날짜. 누르면 시계 앱이 열려요. 길게 눌러 가로로 늘릴 수 있어요."),
 		Kind(MemoWidget::class.java, "메모", "아래에 적은 글을 홈 화면에 보여 줘요. 누르면 이 화면이 열려요."),
+		Kind(EventsWidget::class.java, "일정", "오늘 남은 일정, 없으면 내일 일정. 누르면 캘린더가 열려요. 길게 눌러 한 줄 높이로 줄이면 다음 일정 하나만 보여요."),
 		Kind(BatteryWidget::class.java, "배터리", "배터리 잔량을 아이콘 한 칸 크기로. 누르면 배터리 설정이 열려요."),
 	)
 
@@ -68,6 +70,75 @@ object MiniWidgets {
 			PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
 	}
 
+	// ---- calendar ----
+
+	fun canReadCalendar(context: Context) =
+		context.checkSelfPermission(android.Manifest.permission.READ_CALENDAR) == android.content.pm.PackageManager.PERMISSION_GRANTED
+
+	/** Events from the visible calendars around today and tomorrow; null without the permission. */
+	fun events(context: Context, now: Long): List<EventLines.Event>? {
+		if (!canReadCalendar(context)) return null
+		// Wide enough for all-day events, which are stored on UTC days.
+		val uri = Instances.CONTENT_URI.buildUpon().also {
+			android.content.ContentUris.appendId(it, now - 2 * DAY)
+			android.content.ContentUris.appendId(it, now + 3 * DAY)
+		}.build()
+		val out = ArrayList<EventLines.Event>()
+		try {
+			context.contentResolver.query(uri,
+				arrayOf(Instances.TITLE, Instances.BEGIN, Instances.END, Instances.ALL_DAY),
+				"${Instances.VISIBLE} = 1 AND ${Instances.SELF_ATTENDEE_STATUS} != ${android.provider.CalendarContract.Attendees.ATTENDEE_STATUS_DECLINED}",
+				null, null)?.use { c ->
+				while (c.moveToNext()) {
+					out.add(EventLines.Event(c.getString(0)?.trim().orEmpty().ifEmpty { "(제목 없음)" }, c.getLong(1), c.getLong(2), c.getInt(3) != 0))
+				}
+			}
+		} catch (e: Exception) {
+			return null
+		}
+		return out
+	}
+
+	private const val DAY = 86_400_000L
+
+	/** "14:00  영어 수업", with the time in bold. */
+	fun eventText(context: Context, line: EventLines.Line): CharSequence {
+		val time = when {
+			line.time == null -> "종일"
+			else -> android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date(line.time))
+		}
+		val label = if (line.tomorrow) "내일 $time" else time
+		return android.text.SpannableString("$label  ${line.title}").apply {
+			setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, label.length, 0)
+		}
+	}
+
+	/** The rows to show, top to bottom. */
+	fun eventRows(context: Context, result: EventLines.Result): List<CharSequence> {
+		val rows = ArrayList<CharSequence>()
+		if (result.todayIsEmpty) rows.add("오늘 남은 일정이 없어요")
+		result.lines.mapTo(rows) { eventText(context, it) }
+		if (result.more > 0) rows.add("+ ${result.more}개 더")
+		return rows
+	}
+
+	private var watchingCalendar = false
+
+	/** Redraw the 일정 widget when the calendar changes (while this process is alive). */
+	fun watchCalendar(context: Context) {
+		if (watchingCalendar || !canReadCalendar(context)) return
+		val app = context.applicationContext
+		try {
+			app.contentResolver.registerContentObserver(android.provider.CalendarContract.CONTENT_URI, true,
+				object : android.database.ContentObserver(android.os.Handler(android.os.Looper.getMainLooper())) {
+					override fun onChange(selfChange: Boolean) = refresh(app, EventsWidget::class.java)
+				})
+			watchingCalendar = true
+		} catch (e: Exception) {
+			// No calendar provider on this device: the widget's timed updates still run.
+		}
+	}
+
 	/** Level 0..100 and whether it is charging, from the system's last battery report. */
 	fun battery(context: Context): Pair<Int, Boolean>? {
 		val status = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED)) ?: return null
@@ -100,6 +171,82 @@ class MemoWidget : AppWidgetProvider() {
 	}
 }
 
+/**
+ * Two rows tall it lists up to four lines; shrunk to one row it shows only the next event.
+ * Redrawn when an event starts or ends (alarm), when the calendar changes (observer in [App])
+ * and every half hour as a fallback.
+ */
+class EventsWidget : AppWidgetProvider() {
+	override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+		val now = System.currentTimeMillis()
+		val events = MiniWidgets.events(context, now)
+		val zone = java.time.ZoneId.systemDefault()
+		var nextChange = Long.MAX_VALUE
+		for (id in ids) {
+			val tall = manager.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 200) >= TALL_FROM_DP
+			val views = RemoteViews(context.packageName, if (tall) R.layout.mini_widget_list else R.layout.mini_widget_text)
+			val rows: List<CharSequence> = if (events == null) {
+				listOf("캘린더 권한이 필요해요", "눌러서 허용해 주세요")
+			} else {
+				val result = EventLines.build(events, now, zone, if (tall) LINE_IDS.size else 1)
+				nextChange = minOf(nextChange, result.nextChange)
+				when {
+					tall -> MiniWidgets.eventRows(context, result)
+					// One row: the next event, or that there is none today.
+					result.todayIsEmpty -> listOf("오늘 남은 일정이 없어요")
+					else -> listOf(MiniWidgets.eventText(context, EventLines.build(events, now, zone, 2).lines.first()))
+				}
+			}
+			if (tall) {
+				for ((i, lineId) in LINE_IDS.withIndex()) {
+					views.setViewVisibility(lineId, if (i < rows.size) android.view.View.VISIBLE else android.view.View.GONE)
+					if (i < rows.size) views.setTextViewText(lineId, rows[i])
+				}
+			} else {
+				views.setTextViewText(R.id.mini_widget_value, rows.first())
+				views.setInt(R.id.mini_widget_value, "setMaxLines", 1)
+				views.setTextViewTextSize(R.id.mini_widget_value, android.util.TypedValue.COMPLEX_UNIT_DIP, 16f)
+			}
+			views.setTextViewText(R.id.mini_widget_caption, "일정")
+			MiniWidgets.open(context, views, if (events == null) {
+				Intent(context, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_OPEN_WIDGETS, true)
+			} else {
+				Intent(Intent.ACTION_VIEW, android.provider.CalendarContract.CONTENT_URI.buildUpon().appendPath("time").appendPath(now.toString()).build())
+			})
+			manager.updateAppWidget(id, views)
+		}
+		if (nextChange != Long.MAX_VALUE) scheduleRedraw(context, nextChange)
+	}
+
+	override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: android.os.Bundle) {
+		onUpdate(context, manager, intArrayOf(id))
+	}
+
+	override fun onDisabled(context: Context) {
+		context.getSystemService(android.app.AlarmManager::class.java)?.cancel(redraw(context))
+	}
+
+	private fun redraw(context: Context) = PendingIntent.getBroadcast(context, 0,
+		Intent(context, EventsWidget::class.java).setAction(ACTION_REDRAW),
+		PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+
+	/** Not a wake-up alarm: if the phone sleeps through it, it fires when the phone next wakes. */
+	private fun scheduleRedraw(context: Context, at: Long) {
+		context.getSystemService(android.app.AlarmManager::class.java)?.set(android.app.AlarmManager.RTC, at + 1000, redraw(context))
+	}
+
+	override fun onReceive(context: Context, intent: Intent) {
+		if (intent.action == ACTION_REDRAW) MiniWidgets.refresh(context, EventsWidget::class.java) else super.onReceive(context, intent)
+	}
+
+	companion object {
+		private const val ACTION_REDRAW = "io.github.rickybrent.minimal_symlayer_keyboard.EVENTS_REDRAW"
+		/** A two-row widget reports about 190dp here, a one-row one about 85dp. */
+		private const val TALL_FROM_DP = 130
+		val LINE_IDS = intArrayOf(R.id.mini_widget_line1, R.id.mini_widget_line2, R.id.mini_widget_line3, R.id.mini_widget_line4)
+	}
+}
+
 class BatteryWidget : AppWidgetProvider() {
 	override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
 		val views = RemoteViews(context.packageName, R.layout.mini_widget_text)
@@ -115,7 +262,7 @@ class BatteryWidget : AppWidgetProvider() {
 }
 
 /**
- * Battery reports only reach receivers registered while the app runs. As the active keyboard this
+ * Battery reports and calendar changes only reach listeners registered while the app runs. As the active keyboard this
  * process is nearly always alive, so it listens here; the widget's own half-hourly update covers
  * the rest.
  */
@@ -132,5 +279,10 @@ class App : Application() {
 				}
 			}
 		}, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+		MiniWidgets.watchCalendar(this)
+		// Clock or time zone set by hand: "today" may have moved.
+		registerReceiver(object : BroadcastReceiver() {
+			override fun onReceive(context: Context, intent: Intent) = MiniWidgets.refresh(context, EventsWidget::class.java)
+		}, IntentFilter().apply { addAction(Intent.ACTION_TIME_CHANGED); addAction(Intent.ACTION_TIMEZONE_CHANGED) })
 	}
 }
