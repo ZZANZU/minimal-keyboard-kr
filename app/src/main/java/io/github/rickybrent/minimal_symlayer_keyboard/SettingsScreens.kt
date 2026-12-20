@@ -2,6 +2,7 @@ package io.github.rickybrent.minimal_symlayer_keyboard
 
 import android.Manifest
 import android.content.Context
+import android.content.Intent
 import android.content.SharedPreferences
 import android.os.Bundle
 import android.util.TypedValue
@@ -343,19 +344,36 @@ class UsageFragment : Fragment() {
 /** 아이콘 바꾸기: pick an app, get a line-drawing shortcut for the home screen. */
 class IconThemeFragment : Fragment() {
 	private val worker = java.util.concurrent.Executors.newSingleThreadExecutor()
+	private var list: LinearLayout? = null
+	/** Counts reloads, so a slow one that has been overtaken does not draw over the newer list. */
+	private var generation = 0
+	/** Whether an app's icon has a coloured background; forgotten when that app changes. */
+	private val coloured = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
 
-	override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
+	// Apps installed, updated or removed while this tab is open.
+	private val packagesChanged = object : android.content.BroadcastReceiver() {
+		override fun onReceive(context: Context, intent: Intent) {
+			intent.data?.schemeSpecificPart?.let { coloured.remove(it) }
+			shown = null
+			reload()
+		}
+	}
+
+	private fun px(v: Int) = (v * resources.displayMetrics.density).toInt()
+
+	private fun text(s: String, sp: Float, bold: Boolean = false): TextView {
 		val ctx = requireContext()
-		val dp = resources.displayMetrics.density
-		fun px(v: Int) = (v * dp).toInt()
-		val ink = ContextCompat.getColor(ctx, R.color.ink)
-		fun text(s: String, sp: Float, bold: Boolean = false) = (if (bold) EinkBoldText(ctx) else TextView(ctx)).apply {
+		return (if (bold) EinkBoldText(ctx) else TextView(ctx)).apply {
 			text = s
-			setTextColor(ink)
+			setTextColor(ContextCompat.getColor(ctx, R.color.ink))
 			setTextSize(TypedValue.COMPLEX_UNIT_SP, sp)
 			setLineSpacing(0f, 1.15f)
 		}
+	}
 
+	override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
+		val ctx = requireContext()
+		val ink = ContextCompat.getColor(ctx, R.color.ink)
 		val column = LinearLayout(ctx).apply {
 			orientation = LinearLayout.VERTICAL
 			setPadding(px(20), px(16), px(16), px(32))
@@ -363,36 +381,90 @@ class IconThemeFragment : Fragment() {
 		column.addView(text("앱을 고르면 미니멀 폰 기본 아이콘처럼 흰 바탕에 검은 선으로 그린 아이콘을 홈 화면에 놓아요. 원래 아이콘은 홈 화면에서 길게 눌러 지우면 돼요. 이미 놓은 앱을 다시 고르면 모양(선 그림/글자)만 바뀌어요. (앱 목록의 아이콘은 그대로예요)", 16f))
 		column.addView(View(ctx).apply { setBackgroundColor(ink) },
 			LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(2)).apply { topMargin = px(16) })
-
-		// Apps with a coloured icon background first: those are the ones worth replacing.
-		val (coloured, plain) = AppShortcuts.launchableApps(ctx).partition { IconTheme.hasColouredBackground(ctx, it.packageName) }
-		fun heading(title: String, note: String) {
-			column.addView(text(title, 17f, bold = true).apply { setPadding(0, px(22), 0, px(4)) })
-			column.addView(text(note, 15f).apply { setPadding(0, 0, 0, px(8)) })
-		}
-		for ((index, app) in (coloured + plain).withIndex()) {
-			if (index == 0 && coloured.isNotEmpty()) heading("배경색이 있는 아이콘", "홈 화면에서 회색 덩어리로 보이는 아이콘이에요")
-			if (index == coloured.size && plain.isNotEmpty()) heading("흰 바탕 아이콘", "그대로 둬도 기본 아이콘과 비슷하게 보여요")
-			val preview = android.widget.ImageView(ctx)
-			val row = LinearLayout(ctx).apply {
-				orientation = LinearLayout.HORIZONTAL
-				gravity = Gravity.CENTER_VERTICAL
-				setBackgroundResource(R.drawable.eink_row)
-				setPadding(0, px(10), 0, px(10))
-				addView(preview, LinearLayout.LayoutParams(px(56), px(56)))
-				addView(text(app.label, 17f, bold = true).apply { setPadding(px(16), 0, 0, 0) })
-				setOnClickListener { choose(app) }
-			}
-			column.addView(row)
-			worker.execute {
-				val bitmap = IconTheme.framed(IconTheme.draw(ctx, app.packageName, app.label, IconTheme.Style.LINES), px(56) * 2)
-				preview.post { preview.setImageBitmap(bitmap) }
-			}
-		}
+		list = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+		column.addView(list)
 		return ScrollView(ctx).apply {
 			setBackgroundColor(ContextCompat.getColor(ctx, R.color.paper))
 			overScrollMode = View.OVER_SCROLL_NEVER
 			addView(column)
+		}
+	}
+
+	override fun onStart() {
+		super.onStart()
+		val filter = android.content.IntentFilter().apply {
+			addAction(Intent.ACTION_PACKAGE_ADDED)
+			addAction(Intent.ACTION_PACKAGE_REMOVED)
+			addAction(Intent.ACTION_PACKAGE_CHANGED)
+			addDataScheme("package")
+		}
+		requireContext().registerReceiver(packagesChanged, filter)
+		// Also catches whatever was installed while this screen was not showing.
+		reload()
+	}
+
+	override fun onStop() {
+		super.onStop()
+		requireContext().unregisterReceiver(packagesChanged)
+	}
+
+	override fun onDestroyView() {
+		super.onDestroyView()
+		list = null
+	}
+
+	/** Read the installed apps again and redraw the list if it differs from what is shown. */
+	private fun reload() {
+		val ctx = context?.applicationContext ?: return
+		val mine = ++generation
+		worker.execute {
+			val apps = AppShortcuts.launchableApps(ctx)
+			for (app in apps) coloured.getOrPut(app.packageName) { IconTheme.hasColouredBackground(ctx, app.packageName) }
+			list?.post { if (mine == generation && isAdded) show(apps) }
+		}
+	}
+
+	private var shown: List<AppShortcuts.App>? = null
+
+	private fun show(apps: List<AppShortcuts.App>) {
+		val list = list ?: return
+		if (apps == shown && list.childCount > 0) return
+		shown = apps
+		list.removeAllViews()
+		val ctx = requireContext()
+		val (store, others) = apps.partition { it.fromStore }
+		fun section(title: String, note: String, apps: List<AppShortcuts.App>) {
+			if (apps.isEmpty()) return
+			list.addView(text("$title (${apps.size})", 17f, bold = true).apply { setPadding(0, px(22), 0, px(4)) })
+			list.addView(text(note, 15f).apply { setPadding(0, 0, 0, px(8)) })
+			// Apps with a coloured icon background first: those are the ones worth replacing.
+			for (app in apps.sortedByDescending { coloured[it.packageName] == true }) list.addView(row(ctx, app))
+		}
+		section("Play 스토어에서 받은 앱", "새로 받은 앱도 여기에 바로 나타나요. '배경색 있음'은 홈 화면에서 회색 덩어리로 보이는 아이콘이에요", store)
+		section("그 밖의 앱", "폰에 처음부터 있던 앱과 다른 곳에서 설치한 앱이에요", others)
+	}
+
+	private fun row(ctx: Context, app: AppShortcuts.App): View {
+		val preview = android.widget.ImageView(ctx)
+		val names = LinearLayout(ctx).apply {
+			orientation = LinearLayout.VERTICAL
+			setPadding(px(16), 0, 0, 0)
+			addView(text(app.label, 17f, bold = true))
+			if (coloured[app.packageName] == true) addView(text("배경색 있음", 14f))
+		}
+		val size = px(56)
+		worker.execute {
+			val bitmap = IconTheme.framed(IconTheme.draw(ctx, app.packageName, app.label, IconTheme.Style.LINES), size * 2)
+			preview.post { preview.setImageBitmap(bitmap) }
+		}
+		return LinearLayout(ctx).apply {
+			orientation = LinearLayout.HORIZONTAL
+			gravity = Gravity.CENTER_VERTICAL
+			setBackgroundResource(R.drawable.eink_row)
+			setPadding(0, px(10), 0, px(10))
+			addView(preview, LinearLayout.LayoutParams(size, size))
+			addView(names)
+			setOnClickListener { choose(app) }
 		}
 	}
 

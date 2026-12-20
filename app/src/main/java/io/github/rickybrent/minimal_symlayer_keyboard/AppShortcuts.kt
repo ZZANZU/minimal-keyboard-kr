@@ -25,14 +25,29 @@ object AppShortcuts {
 	fun letterFor(keyCode: Int): Char? =
 		if (keyCode in KeyEvent.KEYCODE_A..KeyEvent.KEYCODE_Z) 'A' + (keyCode - KeyEvent.KEYCODE_A) else null
 
-	data class App(val packageName: String, val label: String)
+	/** [fromStore]: installed through the Play Store, as opposed to shipped with the phone or sideloaded. */
+	data class App(val packageName: String, val label: String, val fromStore: Boolean = false)
+
+	private const val PLAY_STORE = "com.android.vending"
+
+	/** Downloaded from the Play Store by the owner: apps that came with the phone do not count, even once the store has updated them. */
+	private fun downloaded(pm: android.content.pm.PackageManager, app: android.content.pm.ApplicationInfo) =
+		app.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM == 0 && installer(pm, app.packageName) == PLAY_STORE
+
+	/** The app that installed this one, or null if it came with the phone (or cannot be told). */
+	private fun installer(pm: android.content.pm.PackageManager, packageName: String): String? = try {
+		if (android.os.Build.VERSION.SDK_INT >= 30) pm.getInstallSourceInfo(packageName).installingPackageName
+		else @Suppress("DEPRECATION") pm.getInstallerPackageName(packageName)
+	} catch (e: Exception) {
+		null
+	}
 
 	/** Apps that show up in the launcher, sorted by name. */
 	fun launchableApps(context: Context): List<App> {
 		val pm = context.packageManager
 		val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
 		return pm.queryIntentActivities(intent, 0)
-			.map { App(it.activityInfo.packageName, it.loadLabel(pm).toString()) }
+			.map { App(it.activityInfo.packageName, it.loadLabel(pm).toString(), downloaded(pm, it.activityInfo.applicationInfo)) }
 			.filter { it.packageName != context.packageName }
 			.distinctBy { it.packageName }
 			.sortedWith(compareBy(java.text.Collator.getInstance(java.util.Locale.KOREAN)) { it.label })
