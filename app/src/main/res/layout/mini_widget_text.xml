@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A "wide icon": a frame as tall as a launcher icon with a caption where an icon has its name. -->
+<!-- A "wide icon": a frame as tall as a launcher icon (no caption; the clock keeps its date there). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/mini_widget"
     android:layout_width="match_parent"
@@ -30,16 +30,4 @@
             android:textSize="17dp"
             android:textStyle="bold" />
     </FrameLayout>
-
-    <TextView
-        android:id="@+id/mini_widget_caption"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/icon_widget_gap"
-        android:ellipsize="end"
-        android:gravity="center_horizontal"
-        android:maxLines="1"
-        android:textColor="#FF000000"
-        android:textSize="@dimen/icon_widget_text"
-        android:textStyle="bold" />
 </LinearLayout>

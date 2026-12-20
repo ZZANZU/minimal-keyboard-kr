@@ -456,7 +456,28 @@ class WidgetsFragment : Fragment() {
 			line.visibility = if (i < rows.size) View.VISIBLE else View.GONE
 			if (i < rows.size) line.text = rows[i]
 		}
-		preview.findViewById<TextView>(R.id.mini_widget_caption).text = "일정"
+	}
+
+	private var usagePreview: View? = null
+
+	/** Real numbers if usage access is on, otherwise an example. */
+	private fun fillUsage(preview: View) {
+		val ctx = requireContext()
+		val real = MiniWidgets.usageRows(ctx, System.currentTimeMillis(), EventsWidget.LINE_IDS.size - 1)
+		val rows = real ?: listOf("(예시) 1시간 21분", "22분  전화", "18분  카카오톡")
+		for ((i, id) in EventsWidget.LINE_IDS.withIndex()) {
+			val line = preview.findViewById<TextView>(id)
+			line.visibility = if (i < rows.size) View.VISIBLE else View.GONE
+			if (i < rows.size) line.text = rows[i]
+		}
+		preview.findViewById<TextView>(EventsWidget.LINE_IDS[0]).setTextSize(TypedValue.COMPLEX_UNIT_DIP, if (real != null) 24f else 16f)
+	}
+
+	override fun onResume() {
+		super.onResume()
+		// Back from system settings, where usage access may just have been turned on.
+		usagePreview?.let { fillUsage(it) }
+		MiniWidgets.refresh(requireContext(), UsageWidget::class.java)
 	}
 	override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
 		val ctx = requireContext()
@@ -474,7 +495,7 @@ class WidgetsFragment : Fragment() {
 			orientation = LinearLayout.VERTICAL
 			setPadding(px(20), px(16), px(16), px(32))
 		}
-		column.addView(text("글자와 선만 쓰는 위젯이에요. 홈 화면의 아이콘과 같은 테두리, 같은 높이라 나란히 놓아도 한 세트로 보여요.", 16f))
+		column.addView(text("글자와 선만 쓰는 위젯이에요. 홈 화면의 아이콘과 같은 테두리, 같은 높이라 나란히 놓아도 한 세트로 보여요. 위젯 아래에 이름은 붙지 않아요.", 16f))
 
 		for (kind in MiniWidgets.ALL) {
 			column.addView(View(ctx).apply { setBackgroundColor(ink) },
@@ -485,22 +506,26 @@ class WidgetsFragment : Fragment() {
 			// The widget's own layout, at the width it has on the home screen.
 			val clock = kind.provider == ClockWidget::class.java
 			val events = kind.provider == EventsWidget::class.java
+			val usage = kind.provider == UsageWidget::class.java
 			val preview = inflater.inflate(when {
 				clock -> R.layout.mini_widget_clock
-				events -> R.layout.mini_widget_list
+				events || usage -> R.layout.mini_widget_list
 				else -> R.layout.mini_widget_text
 			}, column, false)
-			val cells = when (kind.provider) { BatteryWidget::class.java -> 1; ClockWidget::class.java -> 2; else -> 3 }
+			val cells = when (kind.provider) { BatteryWidget::class.java -> 1; ClockWidget::class.java, UsageWidget::class.java -> 2; else -> 3 }
 			column.addView(preview, LinearLayout.LayoutParams(px(110 * cells), ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = px(8) })
 			if (events) {
 				eventsPreview = preview
 				fillEvents(preview)
 			}
+			if (usage) {
+				usagePreview = preview
+				fillUsage(preview)
+			}
 			val value: TextView by lazy { preview.findViewById<TextView>(R.id.mini_widget_value) }
-			val caption = preview.findViewById<TextView>(R.id.mini_widget_caption)
 
 			when (kind.provider) {
-				ClockWidget::class.java -> (caption as android.widget.TextClock).let {
+				ClockWidget::class.java -> preview.findViewById<android.widget.TextClock>(R.id.mini_widget_caption).let {
 					it.format12Hour = MiniWidgets.dateFormat(ctx)
 					it.format24Hour = MiniWidgets.dateFormat(ctx)
 				}
@@ -509,10 +534,8 @@ class WidgetsFragment : Fragment() {
 					value.text = battery?.let { "${it.first}%" } ?: "–"
 					value.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15f)
 					value.maxLines = 1
-					caption.text = if (battery?.second == true) "충전 중" else "배터리"
 				}
 				MemoWidget::class.java -> {
-					caption.text = "메모"
 					value.text = MiniWidgets.memo(ctx).trim().ifEmpty { MiniWidgets.MEMO_PLACEHOLDER }
 					val edit = androidx.appcompat.widget.AppCompatEditText(ctx).apply {
 						setText(MiniWidgets.memo(ctx))
@@ -542,6 +565,14 @@ class WidgetsFragment : Fragment() {
 				setOnClickListener {
 					if (events && !MiniWidgets.canReadCalendar(ctx)) {
 						calendarPermission.launch(Manifest.permission.READ_CALENDAR)
+					} else if (usage && !MiniWidgets.canReadUsage(ctx)) {
+						// A special access the user switches on in system settings; come back and press again.
+						Toast.makeText(ctx, "목록에서 Minimal Keyboard KR을 찾아 허용한 뒤, 돌아와서 다시 눌러 주세요", Toast.LENGTH_LONG).show()
+						try {
+							startActivity(android.content.Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS))
+						} catch (e: android.content.ActivityNotFoundException) {
+							Toast.makeText(ctx, "설정 화면을 열 수 없어요. 시스템 설정 → 앱 → 특수 앱 접근 → 사용 기록 접근에서 허용해 주세요", Toast.LENGTH_LONG).show()
+						}
 					} else {
 						addToHome(kind)
 					}

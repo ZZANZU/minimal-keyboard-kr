@@ -17,8 +17,8 @@ import androidx.core.content.edit
 
 /**
  * Mini widgets: home-screen widgets made of text and lines only, each a "wide icon": a frame as
- * tall as a launcher icon, lined up with the icons around it, with a caption where an icon has
- * its name.
+ * tall as a launcher icon (or two rows of them), lined up with the icons around it. No captions
+ * underneath, except the clock's date.
  */
 object MiniWidgets {
 	class Kind(val provider: Class<out AppWidgetProvider>, val name: String, val about: String)
@@ -27,6 +27,7 @@ object MiniWidgets {
 		Kind(ClockWidget::class.java, "시계·날짜", "시각과 날짜. 누르면 시계 앱이 열려요. 길게 눌러 가로로 늘릴 수 있어요."),
 		Kind(MemoWidget::class.java, "메모", "아래에 적은 글을 홈 화면에 보여 줘요. 누르면 이 화면이 열려요."),
 		Kind(EventsWidget::class.java, "일정", "오늘 남은 일정, 없으면 내일 일정. 누르면 캘린더가 열려요. 길게 눌러 한 줄 높이로 줄이면 다음 일정 하나만 보여요."),
+		Kind(UsageWidget::class.java, "사용 시간", "오늘 폰을 쓴 시간과 많이 쓴 앱 세 개. 시스템 설정에서 '사용 기록 접근'을 허용해야 해요."),
 		Kind(BatteryWidget::class.java, "배터리", "배터리 잔량을 아이콘 한 칸 크기로. 누르면 배터리 설정이 열려요."),
 	)
 
@@ -139,6 +140,56 @@ object MiniWidgets {
 		}
 	}
 
+	// ---- usage ----
+
+	fun canReadUsage(context: Context): Boolean {
+		val ops = context.getSystemService(android.app.AppOpsManager::class.java) ?: return false
+		return ops.unsafeCheckOpNoThrow(android.app.AppOpsManager.OPSTR_GET_USAGE_STATS, android.os.Process.myUid(), context.packageName) ==
+			android.app.AppOpsManager.MODE_ALLOWED
+	}
+
+	/** Today's rows: the total, then the most used apps ("22분  KakaoTalk"); null without access. */
+	fun usageRows(context: Context, now: Long, apps: Int): List<CharSequence>? {
+		if (!canReadUsage(context)) return null
+		val manager = context.getSystemService(android.app.usage.UsageStatsManager::class.java) ?: return null
+		val from = java.time.LocalDate.now().atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+		val events = ArrayList<UsageTally.Event>()
+		val query = manager.queryEvents(from, now)
+		val e = android.app.usage.UsageEvents.Event()
+		while (query.getNextEvent(e)) {
+			val type = when (e.eventType) {
+				android.app.usage.UsageEvents.Event.ACTIVITY_RESUMED -> UsageTally.Type.RESUMED
+				android.app.usage.UsageEvents.Event.ACTIVITY_PAUSED, android.app.usage.UsageEvents.Event.ACTIVITY_STOPPED -> UsageTally.Type.PAUSED
+				android.app.usage.UsageEvents.Event.SCREEN_NON_INTERACTIVE -> UsageTally.Type.SCREEN_OFF
+				else -> continue
+			}
+			events.add(UsageTally.Event(e.packageName.orEmpty(), e.className.orEmpty(), e.timeStamp, type))
+		}
+		// Count apps the user can open; the home screen and system pieces (dialogs, lock screen)
+		// are not "using an app".
+		val pm = context.packageManager
+		val homes = pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0)
+			.map { it.activityInfo.packageName }.toSet()
+		val names = HashMap<String, String>()
+		val perApp = UsageTally.tally(events, from, now).filterKeys { pkg ->
+			pkg !in homes && pm.getLaunchIntentForPackage(pkg) != null &&
+				AppShortcuts.label(context, pkg)?.also { names[pkg] = it } != null
+		}
+		val rows = ArrayList<CharSequence>()
+		rows.add(bold(UsageTally.format(perApp.values.sum())))
+		perApp.entries.filter { it.value >= 60_000 }.sortedByDescending { it.value }.take(apps).mapTo(rows) {
+			val time = UsageTally.format(it.value)
+			android.text.SpannableString("$time  ${names[it.key] ?: it.key}").apply {
+				setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, time.length, 0)
+			}
+		}
+		return rows
+	}
+
+	private fun bold(text: String): CharSequence = android.text.SpannableString(text).apply {
+		setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, text.length, 0)
+	}
+
 	/** Level 0..100 and whether it is charging, from the system's last battery report. */
 	fun battery(context: Context): Pair<Int, Boolean>? {
 		val status = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED)) ?: return null
@@ -165,7 +216,6 @@ class MemoWidget : AppWidgetProvider() {
 	override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
 		val views = RemoteViews(context.packageName, R.layout.mini_widget_text)
 		views.setTextViewText(R.id.mini_widget_value, MiniWidgets.memo(context).trim().ifEmpty { MiniWidgets.MEMO_PLACEHOLDER })
-		views.setTextViewText(R.id.mini_widget_caption, "메모")
 		MiniWidgets.open(context, views, Intent(context, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_OPEN_WIDGETS, true))
 		manager.updateAppWidget(ids, views)
 	}
@@ -207,7 +257,6 @@ class EventsWidget : AppWidgetProvider() {
 				views.setInt(R.id.mini_widget_value, "setMaxLines", 1)
 				views.setTextViewTextSize(R.id.mini_widget_value, android.util.TypedValue.COMPLEX_UNIT_DIP, 16f)
 			}
-			views.setTextViewText(R.id.mini_widget_caption, "일정")
 			MiniWidgets.open(context, views, if (events == null) {
 				Intent(context, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_OPEN_WIDGETS, true)
 			} else {
@@ -247,6 +296,26 @@ class EventsWidget : AppWidgetProvider() {
 	}
 }
 
+/**
+ * Today's screen time: the total on top, then the three most used apps. Redrawn when the screen
+ * comes on (receiver in [App]) and every half hour.
+ */
+class UsageWidget : AppWidgetProvider() {
+	override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+		val views = RemoteViews(context.packageName, R.layout.mini_widget_list)
+		val usage = MiniWidgets.usageRows(context, System.currentTimeMillis(), EventsWidget.LINE_IDS.size - 1)
+		val rows = usage ?: listOf("사용 기록 접근을", "허용해야 해요", "눌러서 설정하기")
+		for ((i, lineId) in EventsWidget.LINE_IDS.withIndex()) {
+			views.setViewVisibility(lineId, if (i < rows.size) android.view.View.VISIBLE else android.view.View.GONE)
+			if (i < rows.size) views.setTextViewText(lineId, rows[i])
+		}
+		// The total is the headline.
+		views.setTextViewTextSize(EventsWidget.LINE_IDS[0], android.util.TypedValue.COMPLEX_UNIT_DIP, if (usage != null) 24f else 16f)
+		MiniWidgets.open(context, views, Intent(context, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_OPEN_WIDGETS, true))
+		manager.updateAppWidget(ids, views)
+	}
+}
+
 class BatteryWidget : AppWidgetProvider() {
 	override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
 		val views = RemoteViews(context.packageName, R.layout.mini_widget_text)
@@ -255,7 +324,6 @@ class BatteryWidget : AppWidgetProvider() {
 		// One icon wide: "100%" has to fit on one line.
 		views.setTextViewTextSize(R.id.mini_widget_value, android.util.TypedValue.COMPLEX_UNIT_DIP, 15f)
 		views.setInt(R.id.mini_widget_value, "setMaxLines", 1)
-		views.setTextViewText(R.id.mini_widget_caption, if (battery?.second == true) "충전 중" else "배터리")
 		MiniWidgets.open(context, views, Intent(Intent.ACTION_POWER_USAGE_SUMMARY))
 		manager.updateAppWidget(ids, views)
 	}
@@ -284,5 +352,9 @@ class App : Application() {
 		registerReceiver(object : BroadcastReceiver() {
 			override fun onReceive(context: Context, intent: Intent) = MiniWidgets.refresh(context, EventsWidget::class.java)
 		}, IntentFilter().apply { addAction(Intent.ACTION_TIME_CHANGED); addAction(Intent.ACTION_TIMEZONE_CHANGED) })
+		// Screen time is looked at when the phone is picked up: bring it up to date then.
+		registerReceiver(object : BroadcastReceiver() {
+			override fun onReceive(context: Context, intent: Intent) = MiniWidgets.refresh(context, UsageWidget::class.java)
+		}, IntentFilter(Intent.ACTION_SCREEN_ON))
 	}
 }

@@ -6,6 +6,10 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Only for the 일정 widget; asked for when that widget is added. Events never leave the phone. -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <!-- Only for the 사용 시간 widget; the user turns it on in system settings (사용 기록 접근). -->
+    <uses-permission
+        android:name="android.permission.PACKAGE_USAGE_STATS"
+        tools:ignore="ProtectedPermissions" />
     <!-- Only for 이모지 키 + O (type a verification code); off until the user turns it on. -->
     <uses-permission android:name="android.permission.READ_SMS" />
 
@@ -14,6 +18,11 @@
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <!-- 사용 시간 widget: know which app is the home screen, to leave it out of the count. -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.HOME" />
         </intent>
     </queries>
 
@@ -111,6 +120,19 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/mini_widget_events" />
+        </receiver>
+
+        <receiver
+            android:name=".UsageWidget"
+            android:exported="true"
+            android:label="사용 시간"
+            android:directBootAware="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/mini_widget_usage" />
         </receiver>
 
         <receiver

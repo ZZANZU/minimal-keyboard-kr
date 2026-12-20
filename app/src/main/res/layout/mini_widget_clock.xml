@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A "wide icon": a frame as tall as a launcher icon with a caption where an icon has its name. -->
+<!-- A "wide icon": a frame as tall as a launcher icon with the date where an icon has its name. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/mini_widget"
     android:layout_width="match_parent"
