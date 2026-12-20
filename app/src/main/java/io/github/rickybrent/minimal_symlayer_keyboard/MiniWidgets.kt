@@ -298,7 +298,7 @@ class EventsWidget : AppWidgetProvider() {
 			// Launcher rows this widget spans, from the height the launcher reports (two if unknown).
 			val height = manager.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0)
 			val rows = if (height > 0) maxOf(1, Math.round(height / rowDp)) else 2
-			// The frame ends at the bottom of the last row's icons.
+			// The text box ends at the bottom of the last row's icons.
 			val frameDp = (rows - 1) * rowDp + iconDp
 			val lines = linesFor(frameDp)
 			val views = RemoteViews(context.packageName, R.layout.mini_widget_list)
@@ -358,7 +358,7 @@ class EventsWidget : AppWidgetProvider() {
 			R.id.mini_widget_line1, R.id.mini_widget_line2, R.id.mini_widget_line3, R.id.mini_widget_line4, R.id.mini_widget_line5,
 			R.id.mini_widget_line6, R.id.mini_widget_line7, R.id.mini_widget_line8, R.id.mini_widget_line9, R.id.mini_widget_line10)
 
-		/** A line takes about 33dp; the frame keeps about 8dp clear at top and bottom. */
+		/** A line takes about 33dp, with a little room to spare below the last one. */
 		fun linesFor(frameDp: Float): Int = ((frameDp - 16) / 33).toInt().coerceIn(1, LINE_IDS.size)
 	}
 }
