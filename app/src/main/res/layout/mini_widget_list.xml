@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- No frame: plain lines of text, starting at the top, in line with the icons' left edge. The box
-     they sit in runs from the top of one row of icons to the bottom of another (two rows as laid out
-     here, set to the widget's own number of rows when it is drawn). Lines not needed are hidden. -->
+<!-- No frame: plain lines of text from the top, in line with the icons' left edge. Each line's top
+     padding is set when the widget is drawn, so that the lines are evenly spread and the last one
+     sits on the line of the icon names in the widget's bottom row. Lines not needed are hidden. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/mini_widget"
     android:layout_width="match_parent"
@@ -12,7 +12,7 @@
     <FrameLayout
         android:id="@+id/mini_widget_frame"
         android:layout_width="match_parent"
-        android:layout_height="@dimen/mini_widget_tall"
+        android:layout_height="match_parent"
         android:layout_marginStart="@dimen/mini_widget_side"
         android:layout_marginTop="@dimen/icon_widget_top"
         android:layout_marginEnd="@dimen/mini_widget_side">
@@ -29,10 +29,9 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
+                android:fallbackLineSpacing="false"
                 android:includeFontPadding="false"
                 android:maxLines="1"
-                android:paddingTop="5dp"
-                android:paddingBottom="5dp"
                 android:textColor="#FF000000"
                 android:textSize="16dp" />
 
@@ -41,10 +40,9 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
+                android:fallbackLineSpacing="false"
                 android:includeFontPadding="false"
                 android:maxLines="1"
-                android:paddingTop="5dp"
-                android:paddingBottom="5dp"
                 android:textColor="#FF000000"
                 android:textSize="16dp" />
 
@@ -53,10 +51,9 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
+                android:fallbackLineSpacing="false"
                 android:includeFontPadding="false"
                 android:maxLines="1"
-                android:paddingTop="5dp"
-                android:paddingBottom="5dp"
                 android:textColor="#FF000000"
                 android:textSize="16dp" />
 
@@ -65,10 +62,9 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
+                android:fallbackLineSpacing="false"
                 android:includeFontPadding="false"
                 android:maxLines="1"
-                android:paddingTop="5dp"
-                android:paddingBottom="5dp"
                 android:textColor="#FF000000"
                 android:textSize="16dp" />
 
@@ -77,10 +73,9 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
+                android:fallbackLineSpacing="false"
                 android:includeFontPadding="false"
                 android:maxLines="1"
-                android:paddingTop="5dp"
-                android:paddingBottom="5dp"
                 android:textColor="#FF000000"
                 android:textSize="16dp" />
 
@@ -89,10 +84,9 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
+                android:fallbackLineSpacing="false"
                 android:includeFontPadding="false"
                 android:maxLines="1"
-                android:paddingTop="5dp"
-                android:paddingBottom="5dp"
                 android:textColor="#FF000000"
                 android:textSize="16dp" />
 
@@ -101,10 +95,9 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
+                android:fallbackLineSpacing="false"
                 android:includeFontPadding="false"
                 android:maxLines="1"
-                android:paddingTop="5dp"
-                android:paddingBottom="5dp"
                 android:textColor="#FF000000"
                 android:textSize="16dp" />
 
@@ -113,10 +106,9 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
+                android:fallbackLineSpacing="false"
                 android:includeFontPadding="false"
                 android:maxLines="1"
-                android:paddingTop="5dp"
-                android:paddingBottom="5dp"
                 android:textColor="#FF000000"
                 android:textSize="16dp" />
 
@@ -125,10 +117,9 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
+                android:fallbackLineSpacing="false"
                 android:includeFontPadding="false"
                 android:maxLines="1"
-                android:paddingTop="5dp"
-                android:paddingBottom="5dp"
                 android:textColor="#FF000000"
                 android:textSize="16dp" />
 
@@ -137,10 +128,9 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
+                android:fallbackLineSpacing="false"
                 android:includeFontPadding="false"
                 android:maxLines="1"
-                android:paddingTop="5dp"
-                android:paddingBottom="5dp"
                 android:textColor="#FF000000"
                 android:textSize="16dp" />
         </LinearLayout>

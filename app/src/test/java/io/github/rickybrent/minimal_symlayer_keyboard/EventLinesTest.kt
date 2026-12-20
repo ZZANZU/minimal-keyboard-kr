@@ -76,9 +76,12 @@ class EventLinesTest {
 
 	@Test
 	fun tallerWidgetsHoldMoreLines() {
-		assertEquals("one row", 1, EventsWidget.linesFor(53.3f))
-		assertEquals("two rows", 4, EventsWidget.linesFor(160.7f))
-		assertEquals("three rows", 7, EventsWidget.linesFor(268.1f))
-		assertEquals("four rows", 10, EventsWidget.linesFor(375.5f))
+		// Heights as the launcher reports them for one, two and three rows.
+		assertEquals("one row", 3, EventsWidget.linesFor(107f))
+		assertEquals("two rows", 7, EventsWidget.linesFor(215f))
+		assertEquals("three rows", 10, EventsWidget.linesFor(322f))
+		// Spread so that the last of two rows' seven lines lands on the icon-name line (107.4 + 76).
+		val step = EventsWidget.lineTopPaddingDp(1, 215f) + 18.75f
+		assertEquals(183.4f, 17f + 6 * step, 0.01f)
 	}
 }

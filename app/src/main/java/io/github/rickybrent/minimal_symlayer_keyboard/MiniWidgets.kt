@@ -26,7 +26,7 @@ object MiniWidgets {
 	val ALL = listOf(
 		Kind(ClockWidget::class.java, "시계·날짜", "시각과 날짜. 누르면 시계 앱이 열려요. 길게 눌러 가로로 늘릴 수 있어요."),
 		Kind(MemoWidget::class.java, "메모", "아래에 적은 글을 홈 화면에 보여 줘요. 누르면 이 화면이 열려요."),
-		Kind(EventsWidget::class.java, "일정", "오늘 남은 일정, 없으면 내일 일정. 누르면 캘린더가 열려요. 길게 눌러 크기를 바꾸면 그 높이에 들어가는 만큼 보여 줘요(한 줄 높이에 1개, 두 줄에 4개, 세 줄에 7개)."),
+		Kind(EventsWidget::class.java, "일정", "오늘 남은 일정, 없으면 내일 일정. 누르면 캘린더가 열려요. 길게 눌러 크기를 바꾸면 그 높이에 들어가는 만큼 보여 줘요(한 줄 높이에 3줄, 두 줄 높이에 7줄)."),
 		Kind(UsageWidget::class.java, "사용 시간", "오늘 폰을 쓴 시간과 많이 쓴 앱들. 길게 눌러 크기를 바꾸면 그 높이에 들어가는 만큼 보여 줘요(두 줄 높이에 다섯 개). 누르면 다시 세요. 시스템 설정에서 '사용 기록 접근'을 허용해야 해요."),
 		Kind(BatteryWidget::class.java, "배터리", "배터리 잔량을 아이콘 한 칸 크기로. 충전 중이면 숫자 위에 번개 표시가 붙어요. 누르면 배터리 설정이 열려요."),
 	)
@@ -248,8 +248,8 @@ object MiniWidgets {
 	private const val USAGE_ROW_DP = 22.5f
 
 	/** One launcher row on the MP01's grid, and where an icon's name sits within it (its baseline). */
-	private const val LAUNCHER_ROW_DP = 107.4f
-	private const val ICON_NAME_BASELINE_DP = 76f
+	const val LAUNCHER_ROW_DP = 107.4f
+	const val ICON_NAME_BASELINE_DP = 76f
 
 	/**
 	 * How many app rows go under the total in a widget this tall. The last one may not sit lower
@@ -308,8 +308,8 @@ class MemoWidget : AppWidgetProvider() {
 }
 
 /**
- * As many lines as the widget's height holds: one in a single row, four in two rows, seven in
- * three. Redrawn when an event starts or ends (alarm), when the calendar changes (observer in
+ * As many lines as the widget's height holds (three in one row, seven in two), spread so that
+ * the last sits on the icon names of the widget's bottom row. Redrawn when an event starts or ends (alarm), when the calendar changes (observer in
  * [App]) and every half hour as a fallback.
  */
 class EventsWidget : AppWidgetProvider() {
@@ -318,19 +318,15 @@ class EventsWidget : AppWidgetProvider() {
 		val events = MiniWidgets.events(context, now)
 		val zone = java.time.ZoneId.systemDefault()
 		val dp = context.resources.displayMetrics.density
-		val rowDp = context.resources.getDimension(R.dimen.mini_widget_row) / dp
-		val iconDp = context.resources.getDimension(R.dimen.icon_widget_icon) / dp
 		var nextChange = Long.MAX_VALUE
 		for (id in ids) {
-			// Launcher rows this widget spans, from the height the launcher reports (two if unknown).
+			// The height the launcher gives this widget (two rows if unknown).
 			val height = manager.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0)
-			val rows = if (height > 0) maxOf(1, Math.round(height / rowDp)) else 2
-			// The text box ends at the bottom of the last row's icons.
-			val frameDp = (rows - 1) * rowDp + iconDp
-			val lines = linesFor(frameDp)
+				.takeIf { it > 0 }?.toFloat() ?: 2 * MiniWidgets.LAUNCHER_ROW_DP
+			val lines = linesFor(height)
 			val views = RemoteViews(context.packageName, R.layout.mini_widget_list)
-			if (android.os.Build.VERSION.SDK_INT >= 31) {
-				views.setViewLayoutHeight(R.id.mini_widget_frame, frameDp, android.util.TypedValue.COMPLEX_UNIT_DIP)
+			for ((i, lineId) in LINE_IDS.withIndex()) {
+				views.setViewPadding(lineId, 0, (lineTopPaddingDp(i, height) * dp).toInt(), 0, 0)
 			}
 			val shown: List<CharSequence> = if (events == null) {
 				if (lines >= 2) listOf("캘린더 권한이 필요해요", "눌러서 허용해 주세요") else listOf("캘린더 권한 필요 (눌러서 허용)")
@@ -385,8 +381,29 @@ class EventsWidget : AppWidgetProvider() {
 			R.id.mini_widget_line1, R.id.mini_widget_line2, R.id.mini_widget_line3, R.id.mini_widget_line4, R.id.mini_widget_line5,
 			R.id.mini_widget_line6, R.id.mini_widget_line7, R.id.mini_widget_line8, R.id.mini_widget_line9, R.id.mini_widget_line10)
 
-		/** A line takes about 33dp, with a little room to spare below the last one. */
-		fun linesFor(frameDp: Float): Int = ((frameDp - 16) / 33).toInt().coerceIn(1, LINE_IDS.size)
+		/** Baseline of the first line below the top of the widget's box, and the least room a line needs. */
+		private const val FIRST_LINE_DP = 17f
+		private const val MIN_STEP_DP = 24f
+		/** A 16dp line of text: its height, and its baseline below its top (the layout turns off the
+		 *  taller line spacing Korean glyphs would otherwise bring, so every line measures the same). */
+		private const val TEXT_HEIGHT_DP = 18.75f
+		private const val TEXT_BASELINE_DP = 14.9f
+
+		/** Where the last line may sit at the lowest: on the icon names of the widget's bottom row. */
+		private fun lowestLine(heightDp: Float): Float =
+			(maxOf(1, Math.round(heightDp / MiniWidgets.LAUNCHER_ROW_DP)) - 1) * MiniWidgets.LAUNCHER_ROW_DP +
+				MiniWidgets.ICON_NAME_BASELINE_DP
+
+		/** Lines for a widget this tall (as the launcher reports it): three in one row, seven in two. */
+		fun linesFor(heightDp: Float): Int =
+			(((lowestLine(heightDp) - FIRST_LINE_DP) / MIN_STEP_DP).toInt() + 1).coerceIn(1, LINE_IDS.size)
+
+		/** Top padding of line [index], spreading the lines so that the last one lands on that lowest line. */
+		fun lineTopPaddingDp(index: Int, heightDp: Float): Float {
+			val lines = linesFor(heightDp)
+			val step = if (lines < 2) MIN_STEP_DP else (lowestLine(heightDp) - FIRST_LINE_DP) / (lines - 1)
+			return if (index == 0) FIRST_LINE_DP - TEXT_BASELINE_DP else step - TEXT_HEIGHT_DP
+		}
 	}
 }
 

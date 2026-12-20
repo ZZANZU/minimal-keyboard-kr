@@ -449,11 +449,15 @@ class WidgetsFragment : Fragment() {
 		val ctx = requireContext()
 		val now = System.currentTimeMillis()
 		val rows = MiniWidgets.events(ctx, now)
-			?.let { MiniWidgets.eventRows(ctx, EventLines.build(it, now, java.time.ZoneId.systemDefault(), 4)) }
+			?.let { MiniWidgets.eventRows(ctx, EventLines.build(it, now, java.time.ZoneId.systemDefault(), EventsWidget.linesFor(2 * MiniWidgets.LAUNCHER_ROW_DP))) }
 			?: listOf("(예시) 10:00  영어 수업", "(예시) 19:00  저녁 약속")
+		// Laid out as a two-row widget.
+		val height = 2 * MiniWidgets.LAUNCHER_ROW_DP
+		val dp = resources.displayMetrics.density
 		for ((i, id) in EventsWidget.LINE_IDS.withIndex()) {
 			val line = preview.findViewById<TextView>(id)
 			line.visibility = if (i < rows.size) View.VISIBLE else View.GONE
+			line.setPadding(0, (EventsWidget.lineTopPaddingDp(i, height) * dp).toInt(), 0, 0)
 			if (i < rows.size) line.text = rows[i]
 		}
 	}
