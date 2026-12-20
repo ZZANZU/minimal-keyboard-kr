@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A "wide icon": a frame as tall as a launcher icon with the date where an icon has its name. -->
+<!-- No frame: the time as tall as a launcher icon, the date where an icon has its name, both starting
+     in line with the icons' left edge. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/mini_widget"
     android:layout_width="match_parent"
@@ -12,19 +13,19 @@
         android:layout_height="@dimen/icon_widget_icon"
         android:layout_marginStart="@dimen/mini_widget_side"
         android:layout_marginTop="@dimen/icon_widget_top"
-        android:layout_marginEnd="@dimen/mini_widget_side"
-        android:background="@drawable/mini_widget_frame">
+        android:layout_marginEnd="@dimen/mini_widget_side">
 
         <TextClock
             android:id="@+id/mini_widget_value"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_gravity="center"
+            android:layout_gravity="center_vertical|start"
+            android:paddingStart="2dp"
             android:format12Hour="h:mm"
             android:format24Hour="H:mm"
             android:includeFontPadding="false"
             android:textColor="#FF000000"
-            android:textSize="30dp"
+            android:textSize="34dp"
             android:textStyle="bold" />
     </FrameLayout>
 
@@ -34,9 +35,11 @@
         android:format24Hour="M월 d일 EEEE"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/mini_widget_side"
         android:layout_marginTop="@dimen/icon_widget_gap"
+        android:layout_marginEnd="@dimen/mini_widget_side"
         android:ellipsize="end"
-        android:gravity="center_horizontal"
+        android:paddingStart="2dp"
         android:maxLines="1"
         android:textColor="#FF000000"
         android:textSize="@dimen/icon_widget_text"

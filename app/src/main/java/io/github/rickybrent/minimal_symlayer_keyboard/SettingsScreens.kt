@@ -490,7 +490,7 @@ class WidgetsFragment : Fragment() {
 			orientation = LinearLayout.VERTICAL
 			setPadding(px(20), px(16), px(16), px(32))
 		}
-		column.addView(text("글자와 선만 쓰는 위젯이에요. 홈 화면의 아이콘과 같은 테두리, 같은 높이라 나란히 놓아도 한 세트로 보여요. 위젯 아래에 이름은 붙지 않아요.", 16f))
+		column.addView(text("글자만 쓰는 위젯이에요. 테두리도 배경도 없고, 홈 화면 아이콘 줄에 맞춰 놓여요.", 16f))
 
 		for (kind in MiniWidgets.ALL) {
 			column.addView(View(ctx).apply { setBackgroundColor(ink) },
@@ -536,6 +536,7 @@ class WidgetsFragment : Fragment() {
 				}
 				MemoWidget::class.java -> {
 					value.text = MiniWidgets.memo(ctx).trim().ifEmpty { MiniWidgets.MEMO_PLACEHOLDER }
+					value.gravity = Gravity.START or Gravity.CENTER_VERTICAL
 					val edit = androidx.appcompat.widget.AppCompatEditText(ctx).apply {
 						setText(MiniWidgets.memo(ctx))
 						hint = "홈 화면에 보일 메모 (두 줄까지 보여요)"

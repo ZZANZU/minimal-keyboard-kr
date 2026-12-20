@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A "wide icon": a frame as tall as a launcher icon (no caption; the clock keeps its date there). -->
+<!-- No frame: text in a box as tall as a launcher icon, its sides in line with the icons' sides.
+     Centred as laid out here (the battery, one icon wide); the memo sets it to start at the left. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/mini_widget"
     android:layout_width="match_parent"
@@ -12,8 +13,7 @@
         android:layout_height="@dimen/icon_widget_icon"
         android:layout_marginStart="@dimen/mini_widget_side"
         android:layout_marginTop="@dimen/icon_widget_top"
-        android:layout_marginEnd="@dimen/mini_widget_side"
-        android:background="@drawable/mini_widget_frame">
+        android:layout_marginEnd="@dimen/mini_widget_side">
 
         <TextView
             android:id="@+id/mini_widget_value"
@@ -24,8 +24,8 @@
             android:gravity="center"
             android:includeFontPadding="false"
             android:maxLines="2"
-            android:paddingStart="6dp"
-            android:paddingEnd="6dp"
+            android:paddingStart="2dp"
+            android:paddingEnd="2dp"
             android:textColor="#FF000000"
             android:textSize="17dp"
             android:textStyle="bold" />

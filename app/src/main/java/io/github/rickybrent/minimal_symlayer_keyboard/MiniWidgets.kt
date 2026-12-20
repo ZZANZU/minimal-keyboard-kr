@@ -16,9 +16,9 @@ import android.widget.RemoteViews
 import androidx.core.content.edit
 
 /**
- * Mini widgets: home-screen widgets made of text and lines only, each a "wide icon": a frame as
- * tall as a launcher icon (or two rows of them), lined up with the icons around it. No captions
- * underneath, except the clock's date.
+ * Mini widgets: home-screen widgets made of text only. No frames, cards or pictures; each sits in
+ * a box as tall as a launcher icon (or several rows of them) whose sides line up with the icons
+ * around it. No captions underneath, except the clock's date.
  */
 object MiniWidgets {
 	class Kind(val provider: Class<out AppWidgetProvider>, val name: String, val about: String)
@@ -27,7 +27,7 @@ object MiniWidgets {
 		Kind(ClockWidget::class.java, "시계·날짜", "시각과 날짜. 누르면 시계 앱이 열려요. 길게 눌러 가로로 늘릴 수 있어요."),
 		Kind(MemoWidget::class.java, "메모", "아래에 적은 글을 홈 화면에 보여 줘요. 누르면 이 화면이 열려요."),
 		Kind(EventsWidget::class.java, "일정", "오늘 남은 일정, 없으면 내일 일정. 누르면 캘린더가 열려요. 길게 눌러 크기를 바꾸면 그 높이에 들어가는 만큼 보여 줘요(한 줄 높이에 1개, 두 줄에 4개, 세 줄에 7개)."),
-		Kind(UsageWidget::class.java, "사용 시간", "오늘 폰을 쓴 시간과 많이 쓴 앱들. 길게 눌러 크기를 바꾸면 그 높이에 들어가는 만큼 보여 줘요(두 줄 높이에 세 개). 누르면 다시 세요. 시스템 설정에서 '사용 기록 접근'을 허용해야 해요."),
+		Kind(UsageWidget::class.java, "사용 시간", "오늘 폰을 쓴 시간과 많이 쓴 앱들. 길게 눌러 크기를 바꾸면 그 높이에 들어가는 만큼 보여 줘요(두 줄 높이에 다섯 개). 누르면 다시 세요. 시스템 설정에서 '사용 기록 접근'을 허용해야 해요."),
 		Kind(BatteryWidget::class.java, "배터리", "배터리 잔량을 아이콘 한 칸 크기로. 충전 중이면 숫자 위에 번개 표시가 붙어요. 누르면 배터리 설정이 열려요."),
 	)
 
@@ -275,6 +275,8 @@ class MemoWidget : AppWidgetProvider() {
 	override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
 		val views = RemoteViews(context.packageName, R.layout.mini_widget_text)
 		views.setTextViewText(R.id.mini_widget_value, MiniWidgets.memo(context).trim().ifEmpty { MiniWidgets.MEMO_PLACEHOLDER })
+		// Reads as a line of text, so it starts at the left like the other text widgets.
+		views.setInt(R.id.mini_widget_value, "setGravity", android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL)
 		MiniWidgets.open(context, views, Intent(context, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_OPEN_WIDGETS, true))
 		manager.updateAppWidget(ids, views)
 	}
