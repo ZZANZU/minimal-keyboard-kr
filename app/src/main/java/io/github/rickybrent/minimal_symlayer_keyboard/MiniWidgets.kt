@@ -27,7 +27,7 @@ object MiniWidgets {
 		Kind(ClockWidget::class.java, "시계·날짜", "시각과 날짜. 누르면 시계 앱이 열려요. 길게 눌러 가로로 늘릴 수 있어요."),
 		Kind(MemoWidget::class.java, "메모", "아래에 적은 글을 홈 화면에 보여 줘요. 누르면 이 화면이 열려요."),
 		Kind(EventsWidget::class.java, "일정", "오늘 남은 일정, 없으면 내일 일정. 누르면 캘린더가 열려요. 길게 눌러 한 줄 높이로 줄이면 다음 일정 하나만 보여요."),
-		Kind(UsageWidget::class.java, "사용 시간", "오늘 폰을 쓴 시간과 많이 쓴 앱 세 개. 누르면 다시 세요. 시스템 설정에서 '사용 기록 접근'을 허용해야 해요."),
+		Kind(UsageWidget::class.java, "사용 시간", "오늘 폰을 쓴 시간과 많이 쓴 앱들. 길게 눌러 크기를 바꾸면 그 높이에 들어가는 만큼 보여 줘요(두 줄 높이에 세 개). 누르면 다시 세요. 시스템 설정에서 '사용 기록 접근'을 허용해야 해요."),
 		Kind(BatteryWidget::class.java, "배터리", "배터리 잔량을 아이콘 한 칸 크기로. 충전 중이면 숫자 위에 번개 표시가 붙어요. 누르면 배터리 설정이 열려요."),
 	)
 
@@ -186,10 +186,10 @@ object MiniWidgets {
 	 * The inside of the 사용 시간 widget as one picture, laid out like the system's Screen time
 	 * widget (title, total, the top three apps) but as plain text: no bubbles, no card, no frame.
 	 */
-	fun usagePicture(context: Context, usage: Usage?): android.graphics.Bitmap {
+	fun usagePicture(context: Context, usage: Usage?, widthDp: Float = USAGE_WIDTH_DP, heightDp: Float = USAGE_HEIGHT_DP): android.graphics.Bitmap {
 		val dp = context.resources.displayMetrics.density
-		val w = (USAGE_WIDTH_DP * dp).toInt()
-		val h = context.resources.getDimensionPixelSize(R.dimen.mini_widget_tall)
+		val w = maxOf(1, (widthDp * dp).toInt())
+		val h = maxOf(1, (heightDp * dp).toInt())
 		val bitmap = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
 		val canvas = android.graphics.Canvas(bitmap)
 		val bold = androidx.core.content.res.ResourcesCompat.getFont(context, R.font.kr_bold)
@@ -231,22 +231,30 @@ object MiniWidgets {
 		text.typeface = bold; text.textSize = 15 * dp
 		val nameX = left + (times.maxOfOrNull { text.measureText(it) } ?: 0f) + 10 * dp
 		for ((i, app) in usage.apps.withIndex()) {
-			val y = (86 + i * 26) * dp
+			val y = (USAGE_FIRST_ROW_DP + i * USAGE_ROW_DP) * dp
 			text.typeface = bold
 			canvas.drawText(times[i], left, y, text)
 			text.typeface = medium
 			val name = android.text.TextUtils.ellipsize(app.first, android.text.TextPaint(text), w - nameX - 2 * dp, android.text.TextUtils.TruncateAt.END)
 			canvas.drawText(name, 0, name.length, nameX, y, text)
 		}
-		if (usage.apps.isEmpty()) {
+		// Only where there is room for app rows at all (a one-row widget shows just the total).
+		if (usage.apps.isEmpty() && usageRowsFor(heightDp) > 0) {
 			text.typeface = medium; text.textSize = 14 * dp
 			canvas.drawText("아직 쓴 앱이 없어요", left, 92 * dp, text)
 		}
 		return bitmap
 	}
 
-	/** Two launcher columns between the icons' outer edges, on the MP01's grid. */
+	/** Two launcher columns between the icons' outer edges, and two rows, on the MP01's grid. */
 	const val USAGE_WIDTH_DP = 163f
+	const val USAGE_HEIGHT_DP = 160.7f
+	private const val USAGE_FIRST_ROW_DP = 86f
+	private const val USAGE_ROW_DP = 26f
+
+	/** How many app rows fit under the total in a widget this tall: none in one row, three in two, more beyond. */
+	fun usageRowsFor(heightDp: Float): Int =
+		if (heightDp < USAGE_FIRST_ROW_DP + 6) 0 else ((heightDp - USAGE_FIRST_ROW_DP - 6) / USAGE_ROW_DP).toInt() + 1
 
 	/** Level 0..100 and whether it is charging, from the system's last battery report. */
 	fun battery(context: Context): Pair<Int, Boolean>? {
@@ -355,24 +363,39 @@ class EventsWidget : AppWidgetProvider() {
 }
 
 /**
- * Today's screen time: the total, then the three most used apps. Redrawn when tapped,
+ * Today's screen time: the total, then as many of the most used apps as the widget's height holds. Redrawn when tapped,
  * when the screen comes on (receiver in [App]) and every half hour.
  */
 class UsageWidget : AppWidgetProvider() {
 	override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
-		val views = RemoteViews(context.packageName, R.layout.mini_widget_image)
-		val usage = MiniWidgets.usage(context, System.currentTimeMillis(), 3)
-		views.setImageViewBitmap(R.id.mini_widget_picture, MiniWidgets.usagePicture(context, usage))
-		if (usage == null) {
-			MiniWidgets.open(context, views, Intent(context, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_OPEN_WIDGETS, true))
-		} else {
-			// Tap to recount, as the refresh mark in the corner says.
-			views.setOnClickPendingIntent(R.id.mini_widget, PendingIntent.getBroadcast(context, 0,
-				Intent(context, UsageWidget::class.java).setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE)
-					.putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids),
-				PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
+		val now = System.currentTimeMillis()
+		val dp = context.resources.displayMetrics.density
+		val side = context.resources.getDimension(R.dimen.mini_widget_side) / dp
+		val top = context.resources.getDimension(R.dimen.icon_widget_top) / dp
+		for (id in ids) {
+			// The size the launcher gives this widget (portrait: narrowest width, tallest height).
+			val options = manager.getAppWidgetOptions(id)
+			val width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0).takeIf { it > 0 }?.let { it - 2 * side } ?: MiniWidgets.USAGE_WIDTH_DP
+			val height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0).takeIf { it > 0 }?.let { it - top } ?: MiniWidgets.USAGE_HEIGHT_DP
+			// As many apps as there is room for.
+			val usage = MiniWidgets.usage(context, now, MiniWidgets.usageRowsFor(height))
+			val views = RemoteViews(context.packageName, R.layout.mini_widget_image)
+			views.setImageViewBitmap(R.id.mini_widget_picture, MiniWidgets.usagePicture(context, usage, width, height))
+			if (usage == null) {
+				MiniWidgets.open(context, views, Intent(context, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_OPEN_WIDGETS, true))
+			} else {
+				// Tap to recount, as the refresh mark in the corner says.
+				views.setOnClickPendingIntent(R.id.mini_widget, PendingIntent.getBroadcast(context, 0,
+					Intent(context, UsageWidget::class.java).setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE)
+						.putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, manager.getAppWidgetIds(ComponentName(context, UsageWidget::class.java))),
+					PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
+			}
+			manager.updateAppWidget(id, views)
 		}
-		manager.updateAppWidget(ids, views)
+	}
+
+	override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: android.os.Bundle) {
+		onUpdate(context, manager, intArrayOf(id))
 	}
 }
 

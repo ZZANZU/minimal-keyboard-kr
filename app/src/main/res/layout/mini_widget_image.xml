@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Two rows tall, no frame, drawn as one picture (see UsageWidget). -->
+<!-- Any size, no frame: drawn as one picture to fit (see UsageWidget). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/mini_widget"
     android:layout_width="match_parent"
@@ -9,7 +9,7 @@
 
     <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="@dimen/mini_widget_tall"
+        android:layout_height="match_parent"
         android:layout_marginStart="@dimen/mini_widget_side"
         android:layout_marginTop="@dimen/icon_widget_top"
         android:layout_marginEnd="@dimen/mini_widget_side">
