@@ -28,7 +28,7 @@ object MiniWidgets {
 		Kind(MemoWidget::class.java, "메모", "아래에 적은 글을 홈 화면에 보여 줘요. 누르면 이 화면이 열려요."),
 		Kind(EventsWidget::class.java, "일정", "오늘 남은 일정, 없으면 내일 일정. 누르면 캘린더가 열려요. 길게 눌러 한 줄 높이로 줄이면 다음 일정 하나만 보여요."),
 		Kind(UsageWidget::class.java, "사용 시간", "오늘 폰을 쓴 시간과 많이 쓴 앱 세 개. 시스템 설정에서 '사용 기록 접근'을 허용해야 해요."),
-		Kind(BatteryWidget::class.java, "배터리", "배터리 잔량을 아이콘 한 칸 크기로. 누르면 배터리 설정이 열려요."),
+		Kind(BatteryWidget::class.java, "배터리", "배터리 잔량을 아이콘 한 칸 크기로. 충전 중이면 숫자 위에 번개 표시가 붙어요. 누르면 배터리 설정이 열려요."),
 	)
 
 	private const val KEY_MEMO = "memo"
@@ -324,6 +324,8 @@ class BatteryWidget : AppWidgetProvider() {
 		// One icon wide: "100%" has to fit on one line.
 		views.setTextViewTextSize(R.id.mini_widget_value, android.util.TypedValue.COMPLEX_UNIT_DIP, 15f)
 		views.setInt(R.id.mini_widget_value, "setMaxLines", 1)
+		// Charging: a small bolt above the number.
+		views.setTextViewCompoundDrawables(R.id.mini_widget_value, 0, if (battery?.second == true) R.drawable.ic_charging else 0, 0, 0)
 		MiniWidgets.open(context, views, Intent(Intent.ACTION_POWER_USAGE_SUMMARY))
 		manager.updateAppWidget(ids, views)
 	}

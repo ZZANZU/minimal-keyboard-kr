@@ -534,6 +534,7 @@ class WidgetsFragment : Fragment() {
 					value.text = battery?.let { "${it.first}%" } ?: "–"
 					value.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15f)
 					value.maxLines = 1
+					value.setCompoundDrawablesWithIntrinsicBounds(0, if (battery?.second == true) R.drawable.ic_charging else 0, 0, 0)
 				}
 				MemoWidget::class.java -> {
 					value.text = MiniWidgets.memo(ctx).trim().ifEmpty { MiniWidgets.MEMO_PLACEHOLDER }
