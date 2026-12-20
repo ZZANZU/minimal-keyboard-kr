@@ -27,7 +27,7 @@ object MiniWidgets {
 		Kind(ClockWidget::class.java, "시계·날짜", "시각과 날짜. 누르면 시계 앱이 열려요. 길게 눌러 가로로 늘릴 수 있어요."),
 		Kind(MemoWidget::class.java, "메모", "아래에 적은 글을 홈 화면에 보여 줘요. 누르면 이 화면이 열려요."),
 		Kind(EventsWidget::class.java, "일정", "오늘 남은 일정, 없으면 내일 일정. 누르면 캘린더가 열려요. 길게 눌러 크기를 바꾸면 그 높이에 들어가는 만큼 보여 줘요(한 줄 높이에 1개, 두 줄에 4개, 세 줄에 7개)."),
-		Kind(UsageWidget::class.java, "사용 시간", "오늘 폰을 쓴 시간과 많이 쓴 앱들. 길게 눌러 크기를 바꾸면 그 높이에 들어가는 만큼 보여 줘요(두 줄 높이에 여섯 개쯤). 누르면 다시 세요. 시스템 설정에서 '사용 기록 접근'을 허용해야 해요."),
+		Kind(UsageWidget::class.java, "사용 시간", "오늘 폰을 쓴 시간과 많이 쓴 앱들. 길게 눌러 크기를 바꾸면 그 높이에 들어가는 만큼 보여 줘요(두 줄 높이에 다섯 개). 누르면 다시 세요. 시스템 설정에서 '사용 기록 접근'을 허용해야 해요."),
 		Kind(BatteryWidget::class.java, "배터리", "배터리 잔량을 아이콘 한 칸 크기로. 충전 중이면 숫자 위에 번개 표시가 붙어요. 누르면 배터리 설정이 열려요."),
 	)
 
@@ -223,8 +223,9 @@ object MiniWidgets {
 		val times = usage.apps.map { UsageTally.format(it.second) }
 		text.typeface = bold; text.textSize = 15 * dp
 		val nameX = left + (times.maxOfOrNull { text.measureText(it) } ?: 0f) + 10 * dp
+		val step = usageRowStep(heightDp)
 		for ((i, app) in usage.apps.withIndex()) {
-			val y = (USAGE_FIRST_ROW_DP + i * USAGE_ROW_DP) * dp
+			val y = (USAGE_FIRST_ROW_DP + i * step) * dp
 			text.typeface = bold
 			canvas.drawText(times[i], left, y, text)
 			text.typeface = medium
@@ -243,11 +244,35 @@ object MiniWidgets {
 	const val USAGE_WIDTH_DP = 163f
 	const val USAGE_HEIGHT_DP = 160.7f
 	private const val USAGE_FIRST_ROW_DP = 79f
+	/** The least room a row needs; the actual spacing is [usageRowStep]. */
 	private const val USAGE_ROW_DP = 22.5f
 
-	/** How many app rows fit under the total in a widget this tall: none in one row, four in two, more beyond. */
-	fun usageRowsFor(heightDp: Float): Int =
-		if (heightDp < USAGE_FIRST_ROW_DP + 6) 0 else ((heightDp - USAGE_FIRST_ROW_DP - 6) / USAGE_ROW_DP).toInt() + 1
+	/** One launcher row on the MP01's grid, and where an icon's name sits within it (its baseline). */
+	private const val LAUNCHER_ROW_DP = 107.4f
+	private const val ICON_NAME_BASELINE_DP = 76f
+
+	/**
+	 * How many app rows go under the total in a widget this tall. The last one may not sit lower
+	 * than the names of the icons in the widget's bottom row; otherwise the widget ends closer to
+	 * the icons below it than rows of icons are to each other. So: none in one row, five in two.
+	 */
+	fun usageRowsFor(heightDp: Float): Int {
+		val lowest = lowestUsageRow(heightDp)
+		return if (lowest < USAGE_FIRST_ROW_DP) 0 else ((lowest - USAGE_FIRST_ROW_DP) / USAGE_ROW_DP).toInt() + 1
+	}
+
+	/** The baseline of the icon names in the widget's bottom row, measured from the top of the picture. */
+	private fun lowestUsageRow(heightDp: Float): Float =
+		(maxOf(1, Math.round(heightDp / LAUNCHER_ROW_DP)) - 1) * LAUNCHER_ROW_DP + ICON_NAME_BASELINE_DP
+
+	/**
+	 * Row spacing: the rows that fit are spread so that the last one sits exactly on that
+	 * baseline, as if it were the name of an icon in the same row.
+	 */
+	fun usageRowStep(heightDp: Float): Float {
+		val rows = usageRowsFor(heightDp)
+		return if (rows < 2) USAGE_ROW_DP else (lowestUsageRow(heightDp) - USAGE_FIRST_ROW_DP) / (rows - 1)
+	}
 
 	/** Level 0..100 and whether it is charging, from the system's last battery report. */
 	fun battery(context: Context): Pair<Int, Boolean>? {

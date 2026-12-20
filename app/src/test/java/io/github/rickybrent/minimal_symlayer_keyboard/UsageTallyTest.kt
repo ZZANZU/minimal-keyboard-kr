@@ -62,8 +62,9 @@ class UsageTallyTest {
 
 	@Test
 	fun tallerWidgetsShowMoreApps() {
-		assertEquals("one row: the total only", 0, MiniWidgets.usageRowsFor(60f))
-		assertEquals("two rows", 4, MiniWidgets.usageRowsFor(160.7f))
-		assertEquals("three rows", 9, MiniWidgets.usageRowsFor(268f))
+		// Heights as the launcher reports them for one, two and three rows.
+		assertEquals("one row: the total only", 0, MiniWidgets.usageRowsFor(100f))
+		assertEquals("two rows", 5, MiniWidgets.usageRowsFor(211f))
+		assertEquals("three rows", 10, MiniWidgets.usageRowsFor(318f))
 	}
 }
