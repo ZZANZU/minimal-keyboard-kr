@@ -1,37 +1,49 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="64"
     android:viewportHeight="64">
-  <group android:scaleX="0.69"
-      android:scaleY="0.69"
-      android:translateX="9.92"
-      android:translateY="9.92">
-    <path
-        android:pathData="M13.583,1.612L50.417,1.612A11.971,11.971 0,0 1,62.388 13.583L62.388,50.417A11.971,11.971 0,0 1,50.417 62.388L13.583,62.388A11.971,11.971 0,0 1,1.612 50.417L1.612,13.583A11.971,11.971 0,0 1,13.583 1.612z"
-        android:strokeLineJoin="round"
-        android:strokeWidth="3.224"
-        android:fillColor="#000000"
-        android:strokeLineCap="round">
-      <aapt:attr name="android:strokeColor">
-        <gradient 
-            android:startX="8.233"
-            android:startY="8.233"
-            android:endX="55.767"
-            android:endY="55.768"
-            android:type="linear">
-          <item android:offset="0.501" android:color="#FFB6B6B6"/>
-          <item android:offset="0.501" android:color="#FF474747"/>
-        </gradient>
-      </aapt:attr>
-    </path>
-    <!-- "한" glyph (distinguishes the KR fork from the upstream SYM icon) -->
-    <path
-        android:pathData="M22.5,14V17 M15.5,19.5H29.5 M18,27a4.5,4.5 0,1 0,9 0a4.5,4.5 0,1 0,-9 0 M38,13V35 M38,24H44.5 M18.5,39V50H48.5"
-        android:strokeColor="#ffffff"
-        android:strokeWidth="4"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"/>
+  <!--
+    Minimal Kit KR: four marks in a 2x2, one per part of the kit. Lines only, the weight of the
+    phone's own icons. No boxes around them: the MP01 launcher draws its own rounded frame around
+    every icon, and the marks have to sit well inside it (about 50 of its 70 pixels).
+  -->
+  <group android:scaleX="0.75"
+      android:scaleY="0.75"
+      android:translateX="8"
+      android:translateY="8">
+    <!-- Keyboard: "한" -->
+    <group android:translateX="5" android:translateY="5">
+      <path
+          android:pathData="M11.44,7.6V9.04 M8.08,10.24H14.8 M9.28,13.84a2.16,2.16 0,1 0,4.32 0a2.16,2.16 0,1 0,-4.32 0 M18.88,7.12V17.68 M18.88,12.4H22 M9.52,19.6V24.88H23.92"
+          android:strokeColor="#000000"
+          android:strokeWidth="1.9"
+          android:strokeLineCap="round"
+          android:strokeLineJoin="round"/>
+    </group>
+    <!-- Icons: a line-drawn icon -->
+    <group android:translateX="-5" android:translateY="5">
+      <path
+          android:pathData="M41.5,16a6.5,6.5 0,1 0,13 0a6.5,6.5 0,1 0,-13 0"
+          android:strokeColor="#000000"
+          android:strokeWidth="1.9"/>
+    </group>
+    <!-- Widgets: lines of text -->
+    <group android:translateX="5" android:translateY="-5">
+      <path
+          android:pathData="M9.5,42.5H22.5 M9.5,48H22.5 M9.5,53.5H17.5"
+          android:strokeColor="#000000"
+          android:strokeWidth="1.9"
+          android:strokeLineCap="round"/>
+    </group>
+    <!-- Buttons: Back -->
+    <group android:translateX="-5" android:translateY="-5">
+      <path
+          android:pathData="M52,41.5L43.5,48L52,54.5Z"
+          android:strokeColor="#000000"
+          android:strokeWidth="1.9"
+          android:strokeLineCap="round"
+          android:strokeLineJoin="round"/>
+    </group>
   </group>
 </vector>

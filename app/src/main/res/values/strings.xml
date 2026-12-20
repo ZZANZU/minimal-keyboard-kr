@@ -1,7 +1,7 @@
 <resources>
-    <string name="app_name">Minimal Keyboard KR</string>
-    <string name="ime_label">Minimal Keyboard KR</string>
-    <string name="ime_settings">Minimal Keyboard KR 설정</string>
+    <string name="app_name">Minimal Kit KR</string>
+    <string name="ime_label">Minimal Kit KR 키보드</string>
+    <string name="ime_settings">Minimal Kit KR</string>
     <!-- Overrides androidx.preference's "Advanced" expand row -->
     <string name="expand_button_title">고급 설정 펼치기</string>
     <!-- 후원 링크 (카카오페이 송금 링크). 비워 두면 앱에서 후원 버튼이 숨겨져요. -->

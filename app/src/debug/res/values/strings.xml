@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Minimal Keyboard KR - Dev</string>
-    <string name="ime_label">Minimal Keyboard KR - Dev</string>
-    <string name="ime_settings">Minimal Keyboard KR 설정 - Dev</string>
+    <string name="app_name">Minimal Kit KR - Dev</string>
+    <string name="ime_label">Minimal Kit KR 키보드 - Dev</string>
+    <string name="ime_settings">Minimal Kit KR - Dev</string>
 </resources>

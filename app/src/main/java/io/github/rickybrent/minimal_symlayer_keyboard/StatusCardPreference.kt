@@ -59,7 +59,7 @@ class StatusCardPreference(context: Context, attrs: AttributeSet?) : Preference(
 				}
 			}
 			State.READY -> {
-				title.text = "Minimal Keyboard KR 사용 중"
+				title.text = "Minimal Kit KR 키보드 사용 중"
 			}
 		}
 		body.visibility = if (state == State.READY) View.GONE else View.VISIBLE

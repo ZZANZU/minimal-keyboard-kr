@@ -679,7 +679,7 @@ class WidgetsFragment : Fragment() {
 						calendarPermission.launch(Manifest.permission.READ_CALENDAR)
 					} else if (usage && !MiniWidgets.canReadUsage(ctx)) {
 						// A special access the user switches on in system settings; come back and press again.
-						Toast.makeText(ctx, "목록에서 Minimal Keyboard KR을 찾아 허용한 뒤, 돌아와서 다시 눌러 주세요", Toast.LENGTH_LONG).show()
+						Toast.makeText(ctx, "목록에서 ${ctx.getString(R.string.app_name)}을 찾아 허용한 뒤, 돌아와서 다시 눌러 주세요", Toast.LENGTH_LONG).show()
 						try {
 							startActivity(android.content.Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS))
 						} catch (e: android.content.ActivityNotFoundException) {
