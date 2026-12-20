@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A "wide icon": a frame as tall as a launcher icon with a caption where an icon has its name. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/mini_widget"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:gravity="center_horizontal"
+    android:orientation="vertical">
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/icon_widget_icon"
+        android:layout_marginStart="@dimen/mini_widget_side"
+        android:layout_marginTop="@dimen/icon_widget_top"
+        android:layout_marginEnd="@dimen/mini_widget_side"
+        android:background="@drawable/mini_widget_frame">
+
+        <TextView
+            android:id="@+id/mini_widget_value"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:maxLines="2"
+            android:paddingStart="6dp"
+            android:paddingEnd="6dp"
+            android:textColor="#FF000000"
+            android:textSize="17dp"
+            android:textStyle="bold" />
+    </FrameLayout>
+
+    <TextView
+        android:id="@+id/mini_widget_caption"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/icon_widget_gap"
+        android:ellipsize="end"
+        android:gravity="center_horizontal"
+        android:maxLines="1"
+        android:textColor="#FF000000"
+        android:textSize="@dimen/icon_widget_text"
+        android:textStyle="bold" />
+</LinearLayout>

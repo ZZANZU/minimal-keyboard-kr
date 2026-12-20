@@ -30,6 +30,7 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
 	private enum class Tab(val label: String, val title: String?, val icon: Int, val create: () -> androidx.fragment.app.Fragment) {
 		KEYBOARD("키보드", null, R.drawable.ic_tab_keyboard, { HomeFragment() }),
 		ICONS("아이콘", "아이콘 바꾸기", R.drawable.ic_tab_icons, { IconThemeFragment() }),
+		WIDGETS("위젯", "미니멀 위젯", R.drawable.ic_tab_widgets, { WidgetsFragment() }),
 		USAGE("사용법", "키보드 사용법", R.drawable.ic_tab_usage, { UsageFragment() }),
 	}
 
@@ -52,7 +53,7 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
 		buildTabs()
 		onBackPressedDispatcher.addCallback(this, backToFirstTab)
 		if (savedInstanceState == null) {
-			selectTab(if (intent.getBooleanExtra(EXTRA_OPEN_ICONS, false)) Tab.ICONS else Tab.KEYBOARD)
+			selectTab(requestedTab(intent) ?: Tab.KEYBOARD)
 		} else {
 			tab = Tab.values()[savedInstanceState.getInt(STATE_TAB, 0)]
 		}
@@ -62,8 +63,14 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
 
 	override fun onNewIntent(intent: Intent) {
 		super.onNewIntent(intent)
-		// An empty icon widget was tapped: go straight to the icons tab.
-		if (intent.getBooleanExtra(EXTRA_OPEN_ICONS, false) && tab != Tab.ICONS) selectTab(Tab.ICONS)
+		requestedTab(intent)?.let { if (it != tab) selectTab(it) }
+	}
+
+	/** A home-screen widget was tapped (an empty icon, the memo): the tab it wants opened. */
+	private fun requestedTab(intent: Intent): Tab? = when {
+		intent.getBooleanExtra(EXTRA_OPEN_ICONS, false) -> Tab.ICONS
+		intent.getBooleanExtra(EXTRA_OPEN_WIDGETS, false) -> Tab.WIDGETS
+		else -> null
 	}
 
 	override fun onSaveInstanceState(outState: Bundle) {
@@ -94,10 +101,10 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
 				setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16f)
 				setTextColor(tint)
 				isDuplicateParentStateEnabled = true
-				setPadding((8 * dp).toInt(), 0, 0, 0)
+				setPadding((6 * dp).toInt(), 0, 0, 0)
 			})
 			bar.addView(item, android.widget.LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-				marginStart = (4 * dp).toInt(); marginEnd = (4 * dp).toInt()
+				marginStart = (3 * dp).toInt(); marginEnd = (3 * dp).toInt()
 			})
 			tabViews[t] = item
 		}
@@ -158,6 +165,7 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
 	companion object {
 		const val ARG_TITLE = "title"
 		const val EXTRA_OPEN_ICONS = "open_icons"
+		const val EXTRA_OPEN_WIDGETS = "open_widgets"
 		private const val STATE_TAB = "tab"
 	}
 

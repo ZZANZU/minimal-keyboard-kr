@@ -7,4 +7,7 @@
     <!-- 후원 링크 (카카오페이 송금 링크). 비워 두면 앱에서 후원 버튼이 숨겨져요. -->
     <string name="donate_url" translatable="false">https://link.kakaopay.com/__/gSMdHAw</string>
     <string name="icon_widget_description" translatable="false">다른 앱 아이콘을 미니멀 폰 기본 아이콘처럼 선 그림으로 보여 줘요. 설정 → 아이콘 바꾸기에서 앱을 골라요.</string>
+    <string name="mini_widget_clock_description" translatable="false">시각과 날짜를 선과 글자만으로 보여 줘요.</string>
+    <string name="mini_widget_memo_description" translatable="false">적어 둔 메모를 홈 화면에 보여 줘요. 내용은 앱의 위젯 탭에서 바꿔요.</string>
+    <string name="mini_widget_battery_description" translatable="false">배터리 잔량을 아이콘 한 칸 크기로 보여 줘요.</string>
 </resources>

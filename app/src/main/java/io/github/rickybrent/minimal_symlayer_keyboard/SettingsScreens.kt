@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.os.Bundle
 import android.util.TypedValue
+import android.view.ContextThemeWrapper
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
@@ -416,5 +417,95 @@ class IconThemeFragment : Fragment() {
 			}
 			.setNegativeButton("취소", null)
 			.show()
+	}
+}
+
+/** 위젯: the mini widgets, each with a live preview and a button that puts it on the home screen. */
+class WidgetsFragment : Fragment() {
+	override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
+		val ctx = requireContext()
+		val dp = resources.displayMetrics.density
+		fun px(v: Int) = (v * dp).toInt()
+		val ink = ContextCompat.getColor(ctx, R.color.ink)
+		fun text(s: String, sp: Float, bold: Boolean = false) = (if (bold) EinkBoldText(ctx) else TextView(ctx)).apply {
+			text = s
+			setTextColor(ink)
+			setTextSize(TypedValue.COMPLEX_UNIT_SP, sp)
+			setLineSpacing(0f, 1.15f)
+		}
+
+		val column = LinearLayout(ctx).apply {
+			orientation = LinearLayout.VERTICAL
+			setPadding(px(20), px(16), px(16), px(32))
+		}
+		column.addView(text("글자와 선만 쓰는 위젯이에요. 홈 화면의 아이콘과 같은 테두리, 같은 높이라 나란히 놓아도 한 세트로 보여요.", 16f))
+
+		for (kind in MiniWidgets.ALL) {
+			column.addView(View(ctx).apply { setBackgroundColor(ink) },
+				LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(2)).apply { topMargin = px(20) })
+			column.addView(text(kind.name, 19f, bold = true).apply { setPadding(0, px(16), 0, px(4)) })
+			column.addView(text(kind.about, 15f))
+
+			// The widget's own layout, at the width it has on the home screen.
+			val clock = kind.provider == ClockWidget::class.java
+			val preview = inflater.inflate(if (clock) R.layout.mini_widget_clock else R.layout.mini_widget_text, column, false)
+			val cells = when (kind.provider) { BatteryWidget::class.java -> 1; ClockWidget::class.java -> 2; else -> 3 }
+			column.addView(preview, LinearLayout.LayoutParams(px(110 * cells), ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = px(8) })
+			val value = preview.findViewById<TextView>(R.id.mini_widget_value)
+			val caption = preview.findViewById<TextView>(R.id.mini_widget_caption)
+
+			when (kind.provider) {
+				ClockWidget::class.java -> (caption as android.widget.TextClock).let {
+					it.format12Hour = MiniWidgets.dateFormat(ctx)
+					it.format24Hour = MiniWidgets.dateFormat(ctx)
+				}
+				BatteryWidget::class.java -> {
+					val battery = MiniWidgets.battery(ctx)
+					value.text = battery?.let { "${it.first}%" } ?: "–"
+					value.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15f)
+					value.maxLines = 1
+					caption.text = if (battery?.second == true) "충전 중" else "배터리"
+				}
+				MemoWidget::class.java -> {
+					caption.text = "메모"
+					value.text = MiniWidgets.memo(ctx).trim().ifEmpty { MiniWidgets.MEMO_PLACEHOLDER }
+					val edit = androidx.appcompat.widget.AppCompatEditText(ctx).apply {
+						setText(MiniWidgets.memo(ctx))
+						hint = "홈 화면에 보일 메모 (두 줄까지 보여요)"
+						setTextColor(ink)
+						setHintTextColor(ink)
+						setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
+						setBackgroundResource(R.drawable.eink_box)
+						setPadding(px(12), px(10), px(12), px(10))
+						maxLines = 3
+						addTextChangedListener(object : android.text.TextWatcher {
+							override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+							override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+							override fun afterTextChanged(s: android.text.Editable?) {
+								val memo = s?.toString().orEmpty()
+								MiniWidgets.setMemo(ctx, memo)
+								value.text = memo.trim().ifEmpty { MiniWidgets.MEMO_PLACEHOLDER }
+							}
+						})
+					}
+					column.addView(edit, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = px(12) })
+				}
+			}
+
+			val add = androidx.appcompat.widget.AppCompatButton(ContextThemeWrapper(ctx, R.style.Eink_Button), null, 0).apply {
+				text = "홈 화면에 추가"
+				setOnClickListener {
+					if (!MiniWidgets.place(ctx, kind)) {
+						Toast.makeText(ctx, "이 홈 화면은 여기서 바로 추가할 수 없어요. 홈 화면의 위젯 목록에서 '${kind.name}'을(를) 놓아 주세요", Toast.LENGTH_LONG).show()
+					}
+				}
+			}
+			column.addView(add, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = px(14) })
+		}
+		return ScrollView(ctx).apply {
+			setBackgroundColor(ContextCompat.getColor(ctx, R.color.paper))
+			overScrollMode = View.OVER_SCROLL_NEVER
+			addView(column)
+		}
 	}
 }

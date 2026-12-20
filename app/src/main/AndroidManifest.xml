@@ -16,6 +16,7 @@
     </queries>
 
     <application
+        android:name=".App"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
@@ -68,6 +69,46 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/icon_widget_info" />
+        </receiver>
+
+        <!-- Mini widgets: text and lines only, framed like the launcher's icons. -->
+        <receiver
+            android:name=".ClockWidget"
+            android:exported="true"
+            android:label="시계·날짜"
+            android:directBootAware="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/mini_widget_clock" />
+        </receiver>
+
+        <receiver
+            android:name=".MemoWidget"
+            android:exported="true"
+            android:label="메모"
+            android:directBootAware="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/mini_widget_memo" />
+        </receiver>
+
+        <receiver
+            android:name=".BatteryWidget"
+            android:exported="true"
+            android:label="배터리"
+            android:directBootAware="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/mini_widget_battery" />
         </receiver>
     </application>
 

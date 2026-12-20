@@ -4,4 +4,7 @@
     <dimen name="icon_widget_top">4dp</dimen>
     <dimen name="icon_widget_gap">6dp</dimen>
     <dimen name="icon_widget_text">16dp</dimen>
+    <!-- Mini widgets: a frame as tall as an icon, its sides in line with the icons' sides. -->
+    <dimen name="mini_widget_side">22dp</dimen>
+    <dimen name="mini_widget_rim">2dp</dimen>
 </resources>
