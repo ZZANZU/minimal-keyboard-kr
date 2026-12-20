@@ -68,6 +68,20 @@
                 android:resource="@xml/method" />
         </service>
 
+        <!-- 뒤로 / 최근 앱 버튼 바꾸기: off until the user turns it on in 설정 → 접근성. Sees key events only. -->
+        <service
+            android:name=".NavSwapService"
+            android:exported="true"
+            android:label="@string/nav_swap_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/nav_swap_service" />
+        </service>
+
         <!-- 아이콘 바꾸기: a 1x1 widget that looks like a launcher icon and opens the chosen app. -->
         <receiver
             android:name=".IconWidget"

@@ -89,6 +89,16 @@ class HomeFragment : EinkPrefsFragment() {
 				false // turned on by the permission callback
 			} else true
 		}
+		findPreference<TwoStatePreference>(NavSwap.PREF_ENABLED)?.setOnPreferenceChangeListener { _, newValue ->
+			val on = NavSwap.isEnabled(requireContext())
+			when {
+				newValue as Boolean == on -> true
+				// Turning it off needs no trip to system settings while the service is running.
+				!newValue && NavSwap.turnOff() -> true
+				newValue -> { askForNavSwap(); false } // onResume shows what the user did there
+				else -> { openAccessibilitySettings(); false }
+			}
+		}
 		findPreference<TwoStatePreference>("pref_enable_korean_input")?.setOnPreferenceChangeListener { _, newValue ->
 			// Korean and Cyrillic share the right-Shift toggle; enabling one turns the other off.
 			if (newValue as Boolean) store.putBoolean("pref_enable_cyrillic_layer", false)
@@ -98,9 +108,35 @@ class HomeFragment : EinkPrefsFragment() {
 		setupDonateRow("cat_donate")
 	}
 
+	/** The switch can only be turned on by the user in system settings; say where before going there. */
+	private fun askForNavSwap() {
+		AlertDialog.Builder(requireContext(), R.style.AlertDialogTheme)
+			.setTitle("뒤로 / 최근 앱 버튼 바꾸기")
+			.setMessage(
+				"다음 화면(접근성)에서 '${getString(R.string.nav_swap_label)}'를 켜 주세요.\n\n" +
+					"이 기능은 화면 아래 두 버튼이 눌리는 것만 받아서 서로 바꿔요. 화면 내용은 읽지 않아요.\n\n" +
+					"'제한된 설정'이라 켤 수 없다고 나오면: 설정 → 앱 → ${getString(R.string.app_name)} → 오른쪽 위 ⋮ → 제한된 설정 허용"
+			)
+			.setPositiveButton("설정 열기") { _, _ -> openAccessibilitySettings() }
+			.setNegativeButton("취소", null)
+			.show()
+	}
+
+	private fun openAccessibilitySettings() {
+		try {
+			startActivity(android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))
+		} catch (e: android.content.ActivityNotFoundException) {
+			Toast.makeText(requireContext(), "설정 → 접근성에서 켜거나 꺼 주세요", Toast.LENGTH_LONG).show()
+		}
+	}
+
 	override fun onResume() {
 		super.onResume()
 		devicePrefs().registerOnSharedPreferenceChangeListener(modeListener)
+		// The service is switched in system settings; show what is really the case.
+		val navSwap = NavSwap.isEnabled(requireContext())
+		store.putBoolean(NavSwap.PREF_ENABLED, navSwap)
+		findPreference<TwoStatePreference>(NavSwap.PREF_ENABLED)?.isChecked = navSwap
 		// Values may have changed on another screen (e.g. enabling Cyrillic turns Korean off).
 		findPreference<TwoStatePreference>("pref_enable_korean_input")?.isChecked =
 			store.getBoolean("pref_enable_korean_input", true)

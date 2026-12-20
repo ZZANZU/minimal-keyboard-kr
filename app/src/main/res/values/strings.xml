@@ -6,6 +6,8 @@
     <string name="expand_button_title">고급 설정 펼치기</string>
     <!-- 후원 링크 (카카오페이 송금 링크). 비워 두면 앱에서 후원 버튼이 숨겨져요. -->
     <string name="donate_url" translatable="false">https://link.kakaopay.com/__/gSMdHAw</string>
+    <string name="nav_swap_label" translatable="false">뒤로 / 최근 앱 버튼 바꾸기</string>
+    <string name="nav_swap_description" translatable="false">화면 아래 터치 버튼의 왼쪽을 최근 앱, 오른쪽을 뒤로 가기로 바꿔요. 이 두 버튼 말고는 아무것도 건드리지 않고, 화면 내용도 읽지 않아요.</string>
     <string name="icon_widget_description" translatable="false">다른 앱 아이콘을 미니멀 폰 기본 아이콘처럼 선 그림으로 보여 줘요. 설정 → 아이콘 바꾸기에서 앱을 골라요.</string>
     <string name="mini_widget_clock_description" translatable="false">시각과 날짜를 선과 글자만으로 보여 줘요.</string>
     <string name="mini_widget_memo_description" translatable="false">적어 둔 메모를 홈 화면에 보여 줘요. 내용은 앱의 위젯 탭에서 바꿔요.</string>
