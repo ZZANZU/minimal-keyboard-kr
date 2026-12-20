@@ -24,7 +24,11 @@ import androidx.core.content.res.ResourcesCompat
 object IconTheme {
 	/** Adaptive icon canvas: 108dp, of which the launcher shows the middle 72dp. */
 	const val SIZE = 324
-	private const val STROKE = SIZE * 3 / 108
+	/**
+	 * Line thickness, measured off the phone's own icons (Play Store, Settings, Phone): about
+	 * 2.3px on a 70px icon, i.e. 3.3% of the visible width. Same for the frame, about 2.5px.
+	 */
+	private const val STROKE = SIZE * 2 / 3 * 0.031f
 
 	enum class Style(val label: String) { LINES("선 그림"), LETTER("글자") }
 
@@ -129,6 +133,6 @@ object IconTheme {
 		return out
 	}
 
-	private const val BORDER = 0.045f
+	private const val BORDER = 0.036f
 	private const val CORNER = 0.30f
 }

@@ -6,7 +6,7 @@ import org.junit.Test
 
 class LineArtTest {
 	private val size = 216
-	private val stroke = 6
+	private val stroke = 4.4f
 
 	private fun icon(paint: (x: Int, y: Int) -> Int) = IntArray(size * size) { paint(it % size, it / size) }
 

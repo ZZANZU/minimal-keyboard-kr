@@ -13,7 +13,7 @@ object LineArt {
 	 * @param stroke line thickness in pixels
 	 * @return true where a line should be drawn
 	 */
-	fun outline(argb: IntArray, size: Int, stroke: Int): BooleanArray {
+	fun outline(argb: IntArray, size: Int, stroke: Float): BooleanArray {
 		// Pale, low-contrast icons give no edges at the normal threshold; look harder for those.
 		var edge = edges(argb, size, 1f)
 		if (edge.count { it } < size * 2) edge = edges(argb, size, 0.35f)

@@ -34,6 +34,7 @@ class IconWidget : AppWidgetProvider() {
 	}
 
 	override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+		redrawIfOutdated(context, ids)
 		for (id in ids) show(context, manager, id)
 	}
 
@@ -51,6 +52,22 @@ class IconWidget : AppWidgetProvider() {
 		private const val EXTRA_STYLE = "style"
 
 		private fun key(id: Int) = "icon_widget_$id"
+
+		/** Bump when the drawing changes (line thickness etc.) so widgets already placed get redrawn. */
+		private const val DRAWING_VERSION = 2
+		private const val KEY_DRAWING_VERSION = "drawing_version"
+
+		private fun redrawIfOutdated(context: Context, ids: IntArray) {
+			val prefs = prefs(context)
+			if (prefs.getInt(KEY_DRAWING_VERSION, 1) == DRAWING_VERSION) return
+			for (id in ids) {
+				val saved = prefs.getString(key(id), null)?.split("\n") ?: continue
+				if (saved.size < 2) continue
+				val style = saved.getOrNull(2)?.let { runCatching { IconTheme.Style.valueOf(it) }.getOrNull() } ?: IconTheme.Style.LINES
+				runCatching { assign(context, id, saved[0], saved[1], style) }
+			}
+			prefs.edit { putInt(KEY_DRAWING_VERSION, DRAWING_VERSION) }
+		}
 
 		private fun storage(context: Context) = context.createDeviceProtectedStorageContext()
 
@@ -100,16 +117,16 @@ class IconWidget : AppWidgetProvider() {
 		private fun assign(context: Context, id: Int, packageName: String, label: String, style: IconTheme.Style) {
 			val picture = picture(context, packageName, label, style)
 			pictureFile(context, id).outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
-			prefs(context).edit { putString(key(id), "$packageName\n$label") }
+			prefs(context).edit { putString(key(id), "$packageName\n$label\n${style.name}") }
 			show(context, AppWidgetManager.getInstance(context), id)
 		}
 
 		private fun show(context: Context, manager: AppWidgetManager, id: Int) {
 			val views = RemoteViews(context.packageName, R.layout.icon_widget)
-			val saved = prefs(context).getString(key(id), null)?.split("\n", limit = 2)
+			val saved = prefs(context).getString(key(id), null)?.split("\n")
 			val picture = pictureFile(context, id).takeIf { it.exists() }?.let { BitmapFactory.decodeFile(it.path) }
 			var open: Intent? = null
-			if (saved != null && saved.size == 2 && picture != null) {
+			if (saved != null && saved.size >= 2 && picture != null) {
 				views.setImageViewBitmap(R.id.icon_widget_image, picture)
 				// Follow the app's current name (it can change with updates or language).
 				views.setTextViewText(R.id.icon_widget_label, AppShortcuts.label(context, saved[0]) ?: saved[1])
