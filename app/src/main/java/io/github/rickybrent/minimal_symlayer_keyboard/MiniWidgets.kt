@@ -467,6 +467,10 @@ class BatteryWidget : AppWidgetProvider() {
 class App : Application() {
 	override fun onCreate() {
 		super.onCreate()
+		// A force stop makes the launcher forget what the placed widgets showed (icons fall back to
+		// a bare "앱 고르기"); draw them all again whenever the app comes back.
+		MiniWidgets.refresh(this, IconWidget::class.java)
+		for (kind in MiniWidgets.ALL) MiniWidgets.refresh(this, kind.provider)
 		var shown: Pair<Int, Boolean>? = null
 		registerReceiver(object : BroadcastReceiver() {
 			override fun onReceive(context: Context, intent: Intent) {
