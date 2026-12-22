@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+	xmlns:app="http://schemas.android.com/apk/res-auto">
+	<PreferenceCategory android:title="화면 아래 버튼">
+		<SwitchPreference
+			android:key="pref_nav_swap"
+			android:title="뒤로 / 최근 앱 버튼 바꾸기"
+			android:summary="왼쪽 버튼이 최근 앱, 오른쪽 버튼이 뒤로 가기가 돼요. 켜려면 설정의 접근성에서 한 번 허용해야 해요"
+			android:defaultValue="false" />
+	</PreferenceCategory>
+</PreferenceScreen>

@@ -31,7 +31,7 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
 		KEYBOARD("키보드", null, R.drawable.ic_tab_keyboard, { HomeFragment() }),
 		ICONS("아이콘", "아이콘 바꾸기", R.drawable.ic_tab_icons, { IconThemeFragment() }),
 		WIDGETS("위젯", "미니멀 위젯", R.drawable.ic_tab_widgets, { WidgetsFragment() }),
-		USAGE("사용법", "키보드 사용법", R.drawable.ic_tab_usage, { UsageFragment() }),
+		TOOLS("도구", "도구", R.drawable.ic_tab_tools, { ToolsFragment() }),
 	}
 
 	private var tab = Tab.KEYBOARD

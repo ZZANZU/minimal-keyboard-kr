@@ -27,14 +27,13 @@
 			android:summary="이모지 키 + O: 최근 10분 안에 문자로 받은 인증번호를 입력해요. 켜면 문자 읽기 권한을 요청해요 (문자는 폰 밖으로 나가지 않아요)"
 			android:defaultValue="false" />
 	</PreferenceCategory>
-	<PreferenceCategory android:title="화면 아래 버튼">
-		<SwitchPreference
-			android:key="pref_nav_swap"
-			android:title="뒤로 / 최근 앱 버튼 바꾸기"
-			android:summary="왼쪽 버튼이 최근 앱, 오른쪽 버튼이 뒤로 가기가 돼요. 켜려면 설정의 접근성에서 한 번 허용해야 해요"
-			android:defaultValue="false" />
-	</PreferenceCategory>
 	<PreferenceCategory android:title="설정">
+		<Preference
+			android:key="nav_usage"
+			android:layout="@layout/pref_row_nav"
+			android:title="키보드 사용법"
+			android:summary="키마다 무엇을 하는지 한눈에 보기"
+			app:fragment="io.github.rickybrent.minimal_symlayer_keyboard.UsageFragment" />
 		<Preference
 			android:key="nav_special"
 			android:layout="@layout/pref_row_nav"
