@@ -236,6 +236,9 @@ class InputMethodService : AndroidInputMethodService() {
 	private var isInputViewActive = false
 	/** A text field is connected (true even when the system shows no input view, e.g. hardware-keyboard-only apps). */
 	private var isInputStarted = false
+	private var pendingPicker: PickerManager.ViewType? = null
+	private val handler = android.os.Handler(android.os.Looper.getMainLooper())
+	private val clearPendingPickerRunnable = Runnable { pendingPicker = null }
 
 	enum class DeviceType(val source: Int) {
 		TITAN(InputDevice.SOURCE_KEYBOARD),
@@ -340,24 +343,51 @@ class InputMethodService : AndroidInputMethodService() {
 		super.onStartInputView(info, restarting)
 		isInputViewActive = true
 		updateStatusIconIfNeeded()
+		val picker = pendingPicker
+		if (picker != null) {
+			clearPendingPicker()
+			pickerManager?.show(picker)
+		} else {
+			hideWindowIfEmpty()
+		}
 	}
 
-	private fun showEmojiPicker() {
-		hangulComposer.commit(currentInputConnection)
-		if (isInputViewActive.not()) requestShowSelf(SHOW_FORCED)
-		pickerManager?.show()
-	}
+	private fun showEmojiPicker() = showPicker(PickerManager.ViewType.EMOJI)
 
+	/**
+	 * The keyboard window is only up while it has something to show, so a picker usually has to
+	 * bring it up first and open once it is there.
+	 */
 	private fun showPicker(view: PickerManager.ViewType) {
 		hangulComposer.commit(currentInputConnection)
-		if (isInputViewActive.not()) requestShowSelf(SHOW_FORCED)
-		pickerManager?.show(view)
+		if (isInputViewActive) {
+			pickerManager?.show(view)
+			return
+		}
+		pendingPicker = view
+		handler.removeCallbacks(clearPendingPickerRunnable)
+		// If the window never comes (no field to attach to), don't leave the request lying around.
+		handler.postDelayed(clearPendingPickerRunnable, 2000)
+		requestShowSelf(SHOW_FORCED)
 	}
 
-	private fun showClipboardHistory() {
-		hangulComposer.commit(currentInputConnection)
-		if (isInputViewActive.not()) requestShowSelf(SHOW_FORCED)
-		pickerManager?.show(PickerManager.ViewType.CLIPBOARD)
+	private fun showClipboardHistory() = showPicker(PickerManager.ViewType.CLIPBOARD)
+
+	private fun clearPendingPicker() {
+		pendingPicker = null
+		handler.removeCallbacks(clearPendingPickerRunnable)
+	}
+
+	/** True while the window has something on it: the toolbar strip or a picker. */
+	private fun windowHasContent(): Boolean =
+		showToolbar || pendingPicker != null || pickerManager?.isShowing() == true
+
+	/**
+	 * Take the (empty, invisible) window down. While it is up the system sends Back to the
+	 * keyboard first, and apps that use the newer back handling never get it.
+	 */
+	fun hideWindowIfEmpty() {
+		if (isInputViewActive && !windowHasContent()) requestHideSelf(0)
 	}
 
 	override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {
@@ -436,7 +466,15 @@ class InputMethodService : AndroidInputMethodService() {
 			// Eat the key, except while the 자판 preview is open: then typing goes on as usual.
 			if (pickerManager!!.handleKeyEvent(event) || !pickerManager!!.passesKeysThrough()) return true
 		} else if (event.keyCode == KeyEvent.KEYCODE_BACK) {
-			// directly send to the app instead of dismissing our (invisible) keyboard.
+			// No window up: Back is the app's own.
+			if (!isInputViewActive) return false
+			if (event.flags and KeyEvent.FLAG_VIRTUAL_HARD_KEY != 0) {
+				// The system's back callback for a keyboard that is up (only the toolbar strip keeps it
+				// up). The app can't be handed this one, so close the keyboard like any other does.
+				requestHideSelf(0)
+				return true
+			}
+			// directly send to the app instead of dismissing our keyboard.
 			sendDownUpKeyEvents(event.keyCode)
 			return true
 		}
@@ -721,17 +759,20 @@ class InputMethodService : AndroidInputMethodService() {
 	}
 
 	/**
-	 * Overridden to ensure the input view is shown when our inline picker is active,
-	 * even when a hardware keyboard is connected.
+	 * The window is shown only when there is something on it (toolbar strip or a picker), hardware
+	 * keyboard or not. An empty window would still take Back away from the app.
 	 */
 	override fun onEvaluateInputViewShown(): Boolean {
-		return true || super.onEvaluateInputViewShown()
+		return windowHasContent()
 	}
 
 	override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
 		if (isInputViewActive && pickerManager?.isShowing() == true) {
 			// Eat the key, except while the 자판 preview is open: then typing goes on as usual.
 			if (pickerManager!!.handleKeyEvent(event) || !pickerManager!!.passesKeysThrough()) return true
+		} else if (keyCode == KeyEvent.KEYCODE_BACK) {
+			// Matches onKeyDown: without a window, Back is the app's own.
+			return isInputViewActive
 		}
 
 		// Update modifier states
@@ -1353,6 +1394,7 @@ class InputMethodService : AndroidInputMethodService() {
 
 		showToolbar = preferences.getBoolean("pref_show_toolbar", false)
 		this.inputViewStrip?.visibility = if (showToolbar) View.VISIBLE else View.GONE
+		hideWindowIfEmpty()
 
 		autoCapitalize = preferences.getBoolean("AutoCapitalize", true)
 

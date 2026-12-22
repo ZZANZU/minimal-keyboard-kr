@@ -277,6 +277,7 @@ class PickerManager(private val context: Context, private val service: InputMeth
         inlineViewContainer?.visibility = View.GONE
         // Ensure we exit any emoji meta shortcut mode used to open the picker
         service.resetEmojiMeta()
+        service.hideWindowIfEmpty()
     }
 
     private fun setupPickerView() {
