@@ -88,6 +88,39 @@ class MemosFragment : Fragment() {
 				ContextCompat.getSystemService(ctx, ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("메모", memo.text))
 				Toast.makeText(ctx, "복사했어요", Toast.LENGTH_SHORT).show()
 			})
+			addButton(button("수정") {
+				val edit = androidx.appcompat.widget.AppCompatEditText(ctx).apply {
+					setText(memo.text)
+					setSelection(memo.text.length)
+					setTextColor(ink)
+					setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
+					setBackgroundResource(R.drawable.eink_box)
+					setPadding(px(12), px(10), px(12), px(10))
+					minLines = 2
+					maxLines = 8
+					gravity = android.view.Gravity.TOP or android.view.Gravity.START
+				}
+				val box = android.widget.FrameLayout(ctx).apply {
+					setPadding(px(20), px(12), px(20), 0)
+					addView(edit)
+				}
+				val dialog = AlertDialog.Builder(ctx, R.style.AlertDialogTheme)
+					.setTitle("메모 수정")
+					.setView(box)
+					.setPositiveButton("저장") { _, _ ->
+						// The time and place stay as they were: they say when and where it was first written.
+						val changed = edit.text?.toString()?.trim().orEmpty()
+						if (changed.isNotEmpty() && changed != memo.text) {
+							store.update(memo) { it.copy(text = changed) }
+							fill()
+						}
+					}
+					.setNegativeButton("취소", null)
+					.create()
+				dialog.window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
+				dialog.show()
+				edit.requestFocus()
+			})
 			if (memo.lat != null && memo.lng != null) {
 				addButton(button("지도") {
 					try {
