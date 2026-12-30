@@ -82,7 +82,24 @@ class HomeFragment : EinkPrefsFragment() {
 		findPreference<TwoStatePreference>(SmsOtp.PREF_ENABLED)?.isChecked = granted
 	}
 
+	// 메모에 위치 저장 needs a location permission; approximate is enough to name the place.
+	private val locationPermission = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+		val granted = result.values.any { it }
+		if (granted) {
+			store.putBoolean(MemoLocation.PREF_ENABLED, true)
+		} else {
+			Toast.makeText(requireContext(), "위치 권한이 없어서 켜지 못했어요", Toast.LENGTH_LONG).show()
+		}
+		findPreference<TwoStatePreference>(MemoLocation.PREF_ENABLED)?.isChecked = granted
+	}
+
 	override fun setup() {
+		findPreference<TwoStatePreference>(MemoLocation.PREF_ENABLED)?.setOnPreferenceChangeListener { _, newValue ->
+			if (newValue as Boolean && !MemoLocation.hasPermission(requireContext())) {
+				locationPermission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+				false // turned on by the permission callback
+			} else true
+		}
 		findPreference<TwoStatePreference>(SmsOtp.PREF_ENABLED)?.setOnPreferenceChangeListener { _, newValue ->
 			if (newValue as Boolean && !SmsOtp.hasPermission(requireContext())) {
 				smsPermission.launch(Manifest.permission.READ_SMS)
@@ -109,6 +126,10 @@ class HomeFragment : EinkPrefsFragment() {
 			store.putBoolean(SmsOtp.PREF_ENABLED, false)
 		}
 		findPreference<TwoStatePreference>(SmsOtp.PREF_ENABLED)?.isChecked = store.getBoolean(SmsOtp.PREF_ENABLED, false)
+		if (store.getBoolean(MemoLocation.PREF_ENABLED, false) && !MemoLocation.hasPermission(requireContext())) {
+			store.putBoolean(MemoLocation.PREF_ENABLED, false)
+		}
+		findPreference<TwoStatePreference>(MemoLocation.PREF_ENABLED)?.isChecked = store.getBoolean(MemoLocation.PREF_ENABLED, false)
 		updateSummaries()
 		refreshStatus()
 	}

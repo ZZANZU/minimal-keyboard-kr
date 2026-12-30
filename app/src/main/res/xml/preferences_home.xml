@@ -26,6 +26,11 @@
 			android:title="문자 인증번호 입력"
 			android:summary="이모지 키 + O: 최근 10분 안에 문자로 받은 인증번호를 입력해요. 켜면 문자 읽기 권한을 요청해요 (문자는 폰 밖으로 나가지 않아요)"
 			android:defaultValue="false" />
+		<SwitchPreference
+			android:key="pref_memo_location"
+			android:title="메모에 위치 저장"
+			android:summary="이모지 키 + N: 빠른 메모를 저장할 때 시간과 함께 그때 있던 곳도 적어 둬요. 켜면 위치 권한을 요청해요"
+			android:defaultValue="false" />
 	</PreferenceCategory>
 	<PreferenceCategory android:title="설정">
 		<Preference

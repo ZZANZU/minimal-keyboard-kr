@@ -13,6 +13,10 @@
     <!-- Only for 이모지 키 + O (type a verification code); off until the user turns it on. -->
     <uses-permission android:name="android.permission.READ_SMS" />
 
+    <!-- Only for 메모에 위치 저장 (where a quick memo was written); off until the user turns it on. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+
     <!-- 앱 바로 실행: list launcher apps to pick from (Android 11+ package visibility). -->
     <queries>
         <intent>

@@ -207,9 +207,19 @@ class PickerManager(private val context: Context, private val service: InputMeth
         searchComposer.commit(searchIc())
         val text = searchBar.text.toString().trim()
         if (text.isEmpty()) return
-        QuickMemos(context).add(text)
+        val memos = QuickMemos(context)
+        val memo = memos.add(text)
         searchBar.setText("")
         getMemoAdapter().refresh()
+        // 메모에 위치 저장: the position, then its name, are filled in as they arrive.
+        MemoLocation.locate(context) { location ->
+            memos.update(memo) { it.copy(lat = location.latitude, lng = location.longitude) }
+            memoAdapter?.refresh()
+            MemoLocation.placeName(context, location.latitude, location.longitude) { name ->
+                memos.update(memo) { it.copy(place = name) }
+                memoAdapter?.refresh()
+            }
+        }
     }
 
     private fun getClipboardAdapter(): ClipboardHistoryAdapter {
