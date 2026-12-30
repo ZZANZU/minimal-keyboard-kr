@@ -282,7 +282,8 @@ class PickerManager(private val context: Context, private val service: InputMeth
             service.pickerAltConsumed()
             return true
         }
-        val ch = service.pickerAltChar(event)
+        // Only keys that type something: Alt + Enter still saves the memo or picks the first result.
+        val ch = if (event.isPrintingKey || keyCode == MP01_KEYCODE_EMOJI_PICKER) service.pickerAltChar(event) else null
         if (event.repeatCount == 0) service.pickerAltConsumed()
         if (ch == null) return false
         if (event.repeatCount == 0) {
