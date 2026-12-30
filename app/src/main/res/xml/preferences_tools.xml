@@ -1,6 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
 	xmlns:app="http://schemas.android.com/apk/res-auto">
+	<PreferenceCategory android:title="빠른 메모">
+		<Preference
+			android:key="nav_memos"
+			android:layout="@layout/pref_row_nav"
+			android:title="메모 목록"
+			android:summary="이모지 키 + N으로 적어 둔 메모를 시간·장소와 함께 모아 보기"
+			app:fragment="io.github.rickybrent.minimal_symlayer_keyboard.MemosFragment" />
+	</PreferenceCategory>
 	<PreferenceCategory android:title="화면 아래 버튼">
 		<SwitchPreference
 			android:key="pref_nav_swap"
