@@ -33,6 +33,7 @@ class PickerManager(private val context: Context, private val service: InputMeth
     // Hangul typed into the search box is composed here, against the search box's own editor.
     private val searchComposer = HangulComposer()
     // Shift pressed and released with no other key: the next letter in the search box is shifted.
+    private var altTypedKey = 0
     private var shiftAlone = false
     private var shiftTapped = false
     private var searchConnection: InputConnection? = null
@@ -91,6 +92,8 @@ class PickerManager(private val context: Context, private val service: InputMeth
             }
             return false
         }
+        if (searchBar.hasFocus() && handleAltKey(event)) return true
+
         if (event.action == KeyEvent.ACTION_UP && keyCode == MP01_KEYCODE_EMOJI_PICKER) {
             // Prevent the key up event from the opening hotkey from immediately closing the popup.
             if (!initialPressComplete && System.currentTimeMillis() - popupShownTime < 1000) {
@@ -242,6 +245,46 @@ class PickerManager(private val context: Context, private val service: InputMeth
     }
 
     /**
+     * Alt in the search box works as it does in an app's text field: the character printed on
+     * the key (W → 1, the emoji key → 0), and Alt + Backspace deletes a word. Without this the
+     * box would use the phone's own key table, and a tapped Alt would do nothing.
+     */
+    private fun handleAltKey(event: KeyEvent): Boolean {
+        val keyCode = event.keyCode
+        val down = event.action == KeyEvent.ACTION_DOWN
+        if (keyCode == KeyEvent.KEYCODE_ALT_LEFT || keyCode == KeyEvent.KEYCODE_ALT_RIGHT) {
+            service.pickerAltKey(event)
+            return true
+        }
+        if (!down && keyCode == altTypedKey) {
+            // The release of a key typed with Alt (the emoji key's would close the picker).
+            altTypedKey = 0
+            return true
+        }
+        if (!down || KeyEvent.isModifierKey(keyCode) || !service.pickerAltActive(event)) return false
+        val ic = searchIc() ?: return false
+        if (keyCode == KeyEvent.KEYCODE_DEL) {
+            searchComposer.commit(ic)
+            val before = ic.getTextBeforeCursor(200, 0)
+            val n = if (before != null) WordEditing.deleteLength(before) else 0
+            if (n > 0) ic.deleteSurroundingText(n, 0)
+            altTypedKey = keyCode
+            service.pickerAltConsumed()
+            return true
+        }
+        val ch = service.pickerAltChar(event)
+        if (event.repeatCount == 0) service.pickerAltConsumed()
+        if (ch == null) return false
+        if (event.repeatCount == 0) {
+            searchComposer.commit(ic)
+            shiftTapped = false
+            ic.commitText(ch.toString(), 1)
+        }
+        altTypedKey = keyCode
+        return true
+    }
+
+    /**
      * In Korean mode, letter keys typed into the search box go through the Hangul composer, so
      * "dntdma" searches for 웃음. Returns true when the key was handled here.
      */
@@ -293,6 +336,8 @@ class PickerManager(private val context: Context, private val service: InputMeth
     fun hide() {
         searchComposer.abandon()
         shiftTapped = false
+        altTypedKey = 0
+        service.pickerAltReset()
         inlineViewContainer?.visibility = View.GONE
         // Ensure we exit any emoji meta shortcut mode used to open the picker
         service.resetEmojiMeta()

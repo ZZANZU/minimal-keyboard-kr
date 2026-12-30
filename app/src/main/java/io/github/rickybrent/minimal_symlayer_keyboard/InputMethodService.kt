@@ -1537,4 +1537,34 @@ class InputMethodService : AndroidInputMethodService() {
 		emojiMeta.reset()
 		updateStatusIconIfNeeded(true)
 	}
+
+	// The picker's text box gets its keys before the modifiers above are updated, so Alt is
+	// kept up to date from there: hold, tap for the next key and double tap to lock, as usual.
+	fun pickerAltKey(event: KeyEvent) {
+		if (event.action == KeyEvent.ACTION_DOWN) {
+			if (event.repeatCount == 0) alt.onKeyDown()
+		} else {
+			alt.onKeyUp()
+		}
+		updateStatusIconIfNeeded(true)
+	}
+
+	fun pickerAltActive(event: KeyEvent): Boolean = alt.get() || event.isAltPressed
+
+	/** What this key types with Alt in an ordinary text field. */
+	fun pickerAltChar(event: KeyEvent): Char? {
+		if (multipress.overrideAltKeys) AltKeyMappings.getAltKeyChar(event.keyCode, false)?.let { return it }
+		return event.getUnicodeChar(event.metaState or KeyEvent.META_ALT_ON).takeIf { it != 0 }?.toChar()
+	}
+
+	fun pickerAltConsumed() {
+		alt.nextDidConsume()
+		updateStatusIconIfNeeded()
+	}
+
+	/** Leaving the picker: a tapped or locked Alt does not carry over into the app. */
+	fun pickerAltReset() {
+		alt.reset()
+		updateStatusIconIfNeeded(true)
+	}
 }
