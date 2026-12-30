@@ -32,6 +32,9 @@ class PickerManager(private val context: Context, private val service: InputMeth
 
     // Hangul typed into the search box is composed here, against the search box's own editor.
     private val searchComposer = HangulComposer()
+    // Shift pressed and released with no other key: the next letter in the search box is shifted.
+    private var shiftAlone = false
+    private var shiftTapped = false
     private var searchConnection: InputConnection? = null
     private fun searchIc(): InputConnection? {
         if (searchConnection == null) searchConnection = searchBar.onCreateInputConnection(EditorInfo())
@@ -245,9 +248,20 @@ class PickerManager(private val context: Context, private val service: InputMeth
     private fun handleHangulSearchKey(event: KeyEvent): Boolean {
         if (!service.isKoreanModeActive()) {
             searchComposer.abandon()
+            shiftTapped = false
             return false
         }
         val ic = searchIc() ?: return false
+        // Shift on its way to ㅆ or ㄲ must not end the syllable, or it could never be a final (있, 밖).
+        if (KeyEvent.isModifierKey(event.keyCode)) {
+            if (event.keyCode == KeyEvent.KEYCODE_SHIFT_LEFT || event.keyCode == KeyEvent.KEYCODE_SHIFT_RIGHT) {
+                // Shift tapped on its own shifts the next letter, as it does outside the picker.
+                if (event.action == KeyEvent.ACTION_DOWN) shiftAlone = true
+                else if (shiftAlone) { shiftAlone = false; shiftTapped = !shiftTapped }
+            }
+            return false
+        }
+        if (event.action == KeyEvent.ACTION_DOWN) shiftAlone = false
         if (event.action != KeyEvent.ACTION_DOWN) {
             // Up events of keys we composed would otherwise reach the EditText on their own.
             return event.isPrintingKey && !event.isAltPressed && !event.isCtrlPressed &&
@@ -256,17 +270,21 @@ class PickerManager(private val context: Context, private val service: InputMeth
         when {
             event.keyCode == KeyEvent.KEYCODE_DEL -> return searchComposer.backspace(ic)
             event.keyCode == KeyEvent.KEYCODE_SPACE -> {
+                shiftTapped = false
                 searchComposer.handleSpaceOrEnter(ic, " ")
                 return true
             }
             event.isPrintingKey && !event.isAltPressed && !event.isCtrlPressed -> {
-                val ch = event.getUnicodeChar(event.metaState).toChar()
+                val meta = if (shiftTapped) event.metaState or KeyEvent.META_SHIFT_ON else event.metaState
+                shiftTapped = false
+                val ch = event.getUnicodeChar(meta).toChar()
                 if (searchComposer.isHangulKey(ch)) {
                     searchComposer.inputLatinChar(ch, ic)
                     return true
                 }
             }
         }
+        shiftTapped = false
         // Anything else (Enter, digits, arrows…) ends the syllable first.
         searchComposer.commit(ic)
         return false
@@ -274,6 +292,7 @@ class PickerManager(private val context: Context, private val service: InputMeth
 
     fun hide() {
         searchComposer.abandon()
+        shiftTapped = false
         inlineViewContainer?.visibility = View.GONE
         // Ensure we exit any emoji meta shortcut mode used to open the picker
         service.resetEmojiMeta()
