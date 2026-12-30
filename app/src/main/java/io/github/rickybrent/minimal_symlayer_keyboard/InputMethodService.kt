@@ -705,6 +705,20 @@ class InputMethodService : AndroidInputMethodService() {
 		}
 
 		if(event.keyCode == KeyEvent.KEYCODE_ENTER) {
+			// Alt + Enter reaches the app as a Shift + Enter key press. A web page where Enter sends
+			// sees neither this keyboard's Alt nor its Shift (Shift + Enter above commits "\n", which
+			// a browser hands the page as a plain Enter), so it had no way to tell a new line apart.
+			if (alt.get() || event.isAltPressed) {
+				hangulComposer.commit(currentInputConnection)
+				val meta = KeyEvent.META_SHIFT_ON or KeyEvent.META_SHIFT_LEFT_ON
+				val ic = currentInputConnection
+				ic?.sendKeyEvent(makeKeyEvent(event, KeyEvent.KEYCODE_SHIFT_LEFT, meta, KeyEvent.ACTION_DOWN, InputDevice.SOURCE_KEYBOARD))
+				ic?.sendKeyEvent(makeKeyEvent(event, KeyEvent.KEYCODE_ENTER, meta, KeyEvent.ACTION_DOWN, InputDevice.SOURCE_KEYBOARD))
+				ic?.sendKeyEvent(makeKeyEvent(event, KeyEvent.KEYCODE_ENTER, meta, KeyEvent.ACTION_UP, InputDevice.SOURCE_KEYBOARD))
+				ic?.sendKeyEvent(makeKeyEvent(event, KeyEvent.KEYCODE_SHIFT_LEFT, 0, KeyEvent.ACTION_UP, InputDevice.SOURCE_KEYBOARD))
+				consumeModifierNext()
+				return true
+			}
 			consumeModifierNext()
 		}
 
