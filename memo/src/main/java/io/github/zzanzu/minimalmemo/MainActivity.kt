@@ -80,6 +80,8 @@ class MainActivity : AppCompatActivity() {
 		if (tab == Tab.SETTINGS) select(Tab.SETTINGS)
 	}
 
+	private val dictation by lazy { Dictation(this) }
+
 	private val backToMemos = object : OnBackPressedCallback(false) {
 		override fun handleOnBackPressed() = select(Tab.MEMOS)
 	}
@@ -111,6 +113,20 @@ class MainActivity : AppCompatActivity() {
 		onBackPressedDispatcher.addCallback(this, backToMemos)
 		MemoStore.addListener(onMemosChanged)
 		select(savedInstanceState?.getString(STATE_TAB)?.let { Tab.valueOf(it) } ?: Tab.MEMOS)
+		if (BuildConfig.DEBUG) intent.getStringExtra("dictation_test_file")?.let { path ->
+			// Debug builds only: run the recognizer on a recording and write what it hears to the log.
+			dictation.start(object : Dictation.Listener {
+				override fun onHeard(text: String, final: Boolean) {}
+				override fun onEnded() { android.util.Log.i(Dictation.TAG, "test ended") }
+				override fun onProblem(problem: Dictation.Problem) { android.util.Log.i(Dictation.TAG, "test problem $problem") }
+			}, java.io.File(path))
+		}
+	}
+
+	override fun onStop() {
+		super.onStop()
+		// The microphone is never left open behind another screen.
+		dictation.cancel()
 	}
 
 	override fun onDestroy() {
@@ -164,7 +180,39 @@ class MainActivity : AppCompatActivity() {
 			override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
 			override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
 		})
-		column.addView(keep, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { gravity = Gravity.END })
+		// Under the line: 말하기 to say the memo instead of typing it, 남기기 to keep it.
+		val under = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+		val speak = link("말하기") {}.apply { setPadding(0, px(12), px(12), px(12)) }
+		val heard = object : Dictation.Listener {
+			// What was in the line before speaking; the spoken words follow it.
+			var before = ""
+
+			override fun onHeard(text: String, final: Boolean) {
+				val joined = if (before.isBlank()) text else before.trimEnd() + " " + text
+				box.setText(joined)
+				box.setSelection(joined.length)
+			}
+
+			override fun onEnded() { speak.text = "말하기" }
+
+			override fun onProblem(problem: Dictation.Problem) = dictationProblem(problem)
+		}
+		speak.setOnClickListener {
+			when {
+				dictation.listening -> dictation.stop()
+				ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED ->
+					ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.RECORD_AUDIO), REQUEST_MICROPHONE)
+				else -> {
+					heard.before = box.text?.toString().orEmpty()
+					speak.text = "듣는 중 · 그만"
+					dictation.start(heard)
+				}
+			}
+		}
+		under.addView(speak)
+		under.addView(View(this), LinearLayout.LayoutParams(0, 0, 1f))
+		under.addView(keep)
+		column.addView(under)
 		val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
 		column.addView(list)
 		memoList = list
@@ -261,6 +309,30 @@ class MainActivity : AppCompatActivity() {
 		if (!place.isNullOrEmpty()) parts += place.split(" ").let { if (it.size > 2) it.drop(1) else it }.joinToString(" ")
 		else if (memo.lat != null && memo.lng != null) parts += String.format(Locale.US, "%.4f, %.4f", memo.lat, memo.lng)
 		return parts.joinToString(" · ")
+	}
+
+	private fun dictationProblem(problem: Dictation.Problem) {
+		val message = when (problem) {
+			Dictation.Problem.DID_NOT_HEAR -> { Toast.makeText(this, "들리지 않았어요", Toast.LENGTH_SHORT).show(); return }
+			Dictation.Problem.FAILED -> { Toast.makeText(this, "받아쓰지 못했어요. 다시 해 보세요", Toast.LENGTH_SHORT).show(); return }
+			Dictation.Problem.NOT_ON_THIS_PHONE -> "이 폰에는 폰 안에서 말을 받아쓰는 기능이 없어요.\n\n목소리가 폰 밖으로 나가지 않도록, 인터넷으로 받아쓰는 방식은 쓰지 않아요."
+			Dictation.Problem.NO_KOREAN -> "이 폰의 받아쓰기는 한국어를 폰 안에서 알아듣지 못해요.\n\n목소리가 폰 밖으로 나가지 않도록, 인터넷으로 받아쓰는 방식은 쓰지 않아요."
+			Dictation.Problem.KOREAN_NOT_DOWNLOADED -> "폰 안에서 한국어를 받아쓰려면 한국어 음성 인식 자료를 한 번 내려받아야 해요.\n\n내려받은 뒤에는 인터넷 없이, 목소리를 폰 밖으로 보내지 않고 받아써요."
+		}
+		val dialog = AlertDialog.Builder(this, R.style.AlertDialogTheme).setMessage(message).setNegativeButton("닫기", null)
+		if (problem == Dictation.Problem.KOREAN_NOT_DOWNLOADED) dialog.setPositiveButton("내려받기") { _, _ ->
+			Toast.makeText(this, "한국어 음성 인식 자료를 받고 있어요", Toast.LENGTH_LONG).show()
+			var told = -1
+			dictation.downloadKorean { percent ->
+				when {
+					percent == 100 -> Toast.makeText(this, "다 받았어요. '말하기'를 눌러 보세요", Toast.LENGTH_LONG).show()
+					percent < 0 -> Toast.makeText(this, "받지 못했어요. 인터넷 연결을 확인하고 다시 해 보세요", Toast.LENGTH_LONG).show()
+					// Now and then, so a long download does not look stuck.
+					percent >= told + 25 -> { told = percent; Toast.makeText(this, "받는 중 $percent%", Toast.LENGTH_SHORT).show() }
+				}
+			}
+		}
+		dialog.show()
 	}
 
 	private fun edit(memo: Memo) {
@@ -459,6 +531,11 @@ class MainActivity : AppCompatActivity() {
 
 	override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
 		super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+		if (requestCode == REQUEST_MICROPHONE) {
+			val granted = grantResults.any { it == PackageManager.PERMISSION_GRANTED }
+			Toast.makeText(this, if (granted) "이제 '말하기'를 누르고 말해 보세요" else "마이크 권한이 없어서 받아쓸 수 없어요", Toast.LENGTH_LONG).show()
+			return
+		}
 		if (requestCode != REQUEST_LOCATION) return
 		if (grantResults.any { it == PackageManager.PERMISSION_GRANTED }) setLocation(true)
 		else Toast.makeText(this, "위치 권한이 없어서 켜지 못했어요", Toast.LENGTH_LONG).show()
@@ -512,5 +589,6 @@ class MainActivity : AppCompatActivity() {
 	companion object {
 		private const val STATE_TAB = "tab"
 		private const val REQUEST_LOCATION = 1
+		private const val REQUEST_MICROPHONE = 2
 	}
 }
