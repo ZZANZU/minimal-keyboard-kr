@@ -4,12 +4,14 @@ import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.pm.PackageManager
+import android.graphics.Paint
+import android.graphics.Typeface
 import android.os.Bundle
+import android.text.Editable
+import android.text.TextWatcher
 import android.util.TypedValue
-import android.view.ContextThemeWrapper
 import android.view.Gravity
 import android.view.View
-import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.WindowManager
@@ -21,31 +23,35 @@ import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.widget.AppCompatButton
 import androidx.appcompat.widget.AppCompatEditText
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
-import androidx.core.content.res.ResourcesCompat
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
 
 /**
  * Minimal Memo: write a thought, read them back, see where they were written.
- * Three tabs at the bottom (메모 / 지도 / 설정), built in code: ink on paper, no motion.
+ *
+ * It is meant to read like a notebook, not a settings screen: the memos in a serif face with room
+ * around them, gathered under the day they were written; times and places small and grey; no
+ * boxes or buttons until a memo is touched. Three words at the bottom change the page.
  */
 class MainActivity : AppCompatActivity() {
-	private enum class Tab(val label: String, val title: String) {
-		MEMOS("메모", "메모"), MAP("지도", "메모 지도"), SETTINGS("설정", "설정")
-	}
+	private enum class Tab(val label: String) { MEMOS("메모"), MAP("지도"), SETTINGS("설정") }
 
 	private var tab = Tab.MEMOS
-	private lateinit var title: TextView
 	private lateinit var content: FrameLayout
-	private val tabViews = HashMap<Tab, View>()
+	private val tabViews = HashMap<Tab, TextView>()
 
 	// The parts of the open screen that follow the memos; rebuilt when a memo changes, also from the keyboard.
 	private var memoList: LinearLayout? = null
 	private var map: MemoMapView? = null
 	private var mapHeader: TextView? = null
+	// The memo whose 복사 / 수정 / 지도 / 삭제 are showing.
+	private var opened: Memo? = null
 
 	private val onMemosChanged: () -> Unit = {
 		memoList?.let { fillMemoList(it) }
@@ -57,32 +63,25 @@ class MainActivity : AppCompatActivity() {
 	}
 
 	private val ink by lazy { ContextCompat.getColor(this, R.color.ink) }
-	private val bold by lazy { ResourcesCompat.getFont(this, R.font.kr_bold) }
+	private val soft by lazy { ContextCompat.getColor(this, R.color.soft) }
+	private val hair by lazy { ContextCompat.getColor(this, R.color.hair) }
 	private fun px(v: Int) = (v * resources.displayMetrics.density).toInt()
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
 		val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-		title = text("", 24f, bold = true).apply {
-			gravity = Gravity.CENTER_VERTICAL
-			setPadding(px(20), 0, px(20), 0)
-		}
-		root.addView(title, LinearLayout.LayoutParams(MATCH_PARENT, px(64)))
-		root.addView(rule(), LinearLayout.LayoutParams(MATCH_PARENT, px(3)))
 		content = FrameLayout(this)
 		root.addView(content, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
-		root.addView(rule(), LinearLayout.LayoutParams(MATCH_PARENT, px(3)))
-		val bar = LinearLayout(this).apply {
-			orientation = LinearLayout.HORIZONTAL
-			setPadding(px(6), px(8), px(6), px(8))
-		}
+		root.addView(rule(), LinearLayout.LayoutParams(MATCH_PARENT, px(1)))
+		val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
 		for (t in Tab.values()) {
-			val b = AppCompatButton(ContextThemeWrapper(this, R.style.Eink_Tab), null, 0).apply {
-				text = t.label
+			val word = body(t.label, 16f).apply {
+				gravity = Gravity.CENTER
+				setPadding(0, px(16), 0, px(18))
 				setOnClickListener { select(t) }
 			}
-			bar.addView(b, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { marginStart = px(3); marginEnd = px(3) })
-			tabViews[t] = b
+			bar.addView(word, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+			tabViews[t] = word
 		}
 		root.addView(bar)
 		setContentView(root)
@@ -104,8 +103,11 @@ class MainActivity : AppCompatActivity() {
 
 	private fun select(target: Tab, focus: Memo? = null) {
 		tab = target
-		title.text = target.title
-		for ((t, view) in tabViews) view.isSelected = t == target
+		for ((t, word) in tabViews) {
+			// The page you are on is the word in ink, underlined; the others wait in grey.
+			word.setTextColor(if (t == target) ink else soft)
+			word.paintFlags = if (t == target) word.paintFlags or Paint.UNDERLINE_TEXT_FLAG else word.paintFlags and Paint.UNDERLINE_TEXT_FLAG.inv()
+		}
 		backToMemos.isEnabled = target != Tab.MEMOS
 		memoList = null; map = null; mapHeader = null
 		content.removeAllViews()
@@ -116,27 +118,36 @@ class MainActivity : AppCompatActivity() {
 		})
 	}
 
-	// --- 메모: write at the top, everything written below ---
+	// --- 메모: a line to write on, and below it the days ---
 
 	private fun memosScreen(): View {
 		val column = LinearLayout(this).apply {
 			orientation = LinearLayout.VERTICAL
-			setPadding(px(20), px(16), px(16), px(32))
+			setPadding(px(28), px(28), px(28), px(48))
 		}
-		val box = editBox("", "떠오른 것을 적어 보세요")
+		val box = writingLine("", "지금 떠오른 것")
 		column.addView(box)
-		column.addView(button("저장") {
+		column.addView(rule(), LinearLayout.LayoutParams(MATCH_PARENT, px(1)).apply { topMargin = px(10) })
+		val keep = link("남기기") {
 			val written = box.text?.toString()?.trim().orEmpty()
 			if (written.isNotEmpty()) {
 				box.setText("")
 				save(written)
 			}
-		}, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = px(8) })
+		}
+		// Nothing to keep yet: the word stays out of the way.
+		keep.visibility = View.INVISIBLE
+		box.addTextChangedListener(object : TextWatcher {
+			override fun afterTextChanged(s: Editable?) { keep.visibility = if (s.isNullOrBlank()) View.INVISIBLE else View.VISIBLE }
+			override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+			override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+		})
+		column.addView(keep, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { gravity = Gravity.END })
 		val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-		column.addView(list, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = px(16) })
+		column.addView(list)
 		memoList = list
 		fillMemoList(list)
-		return ScrollView(this).apply { addView(column) }
+		return ScrollView(this).apply { isVerticalScrollBarEnabled = false; addView(column) }
 	}
 
 	/** Keep the memo, then add where it was written when the phone finds out (메모에 위치 저장). */
@@ -155,55 +166,93 @@ class MainActivity : AppCompatActivity() {
 		val memos = MemoStore.load(this)
 		list.removeAllViews()
 		if (memos.isEmpty()) {
-			list.addView(text("아직 메모가 없어요.\n\n위 칸에 쓰고 '저장'을 누르면 여기에 쌓여요. Minimal Kit KR 키보드를 쓰면 어느 앱에서든 이모지 키 + N으로 쓴 메모도 여기로 와요.", 16f))
+			list.addView(body("아직 아무것도 적지 않았어요.", 18f), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = px(24) })
+			list.addView(meta("위 줄에 쓰고 '남기기'를 누르면 여기에 날짜별로 쌓여요. Minimal Kit KR 키보드를 쓰면 어느 앱에서든 이모지 키 + N으로 쓴 메모도 여기로 와요."),
+				LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = px(12) })
 			return
 		}
-		list.addView(text("메모 ${memos.size}개", 15f))
+		var day: String? = null
 		for (memo in memos) {
-			val card = LinearLayout(this).apply {
+			val heading = dayHeading(memo.at)
+			if (heading != day) {
+				day = heading
+				list.addView(meta(heading).apply { letterSpacing = 0.06f },
+					LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = px(if (list.childCount == 0) 12 else 40) })
+			}
+			val entry = LinearLayout(this).apply {
 				orientation = LinearLayout.VERTICAL
-				setPadding(0, px(14), 0, px(12))
+				setPadding(0, px(18), 0, 0)
 			}
-			card.addView(text(memo.text, 17f).apply { setTextIsSelectable(true) })
-			val details = memo.details()
-			if (details.isNotEmpty()) card.addView(text(details, 14f), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = px(6) })
-			val buttons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-			fun add(label: String, onClick: () -> Unit) = buttons.addView(button(label, onClick).apply {
-				setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
-				minHeight = px(44); minimumHeight = px(44)
-				minWidth = px(64); minimumWidth = px(64)
-			}, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginEnd = px(8) })
-			add("복사") {
-				ContextCompat.getSystemService(this, ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("메모", memo.text))
-				Toast.makeText(this, "복사했어요", Toast.LENGTH_SHORT).show()
+			entry.addView(body(memo.text, 18f))
+			val under = underline(memo)
+			if (under.isNotEmpty()) entry.addView(meta(under), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = px(6) })
+			if (memo == opened) {
+				val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+				fun add(label: String, onClick: () -> Unit) = actions.addView(link(label, onClick).apply { setPadding(0, px(12), px(22), px(4)) })
+				add("복사") {
+					ContextCompat.getSystemService(this, ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("메모", memo.text))
+					Toast.makeText(this, "복사했어요", Toast.LENGTH_SHORT).show()
+				}
+				add("수정") { edit(memo) }
+				if (memo.hasPlace) add("지도") { select(Tab.MAP, memo) }
+				add("삭제") {
+					AlertDialog.Builder(this, R.style.AlertDialogTheme)
+						.setMessage("이 메모를 지울까요?\n\n${memo.text.take(80)}")
+						.setPositiveButton("삭제") { _, _ -> MemoStore.remove(this, memo.text, memo.at) }
+						.setNegativeButton("취소", null)
+						.show()
+				}
+				entry.addView(actions)
 			}
-			add("수정") { edit(memo) }
-			if (memo.hasPlace) add("지도") { select(Tab.MAP, memo) }
-			add("삭제") {
-				AlertDialog.Builder(this, R.style.AlertDialogTheme)
-					.setMessage("이 메모를 지울까요?\n\n${memo.text.take(80)}")
-					.setPositiveButton("삭제") { _, _ -> MemoStore.remove(this, memo.text, memo.at) }
-					.setNegativeButton("취소", null)
-					.show()
+			// Touch a memo for what can be done with it; touch it again to put that away.
+			entry.setOnClickListener {
+				opened = if (opened == memo) null else memo
+				fillMemoList(list)
 			}
-			card.addView(buttons, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = px(10) })
-			list.addView(card, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = px(8) })
+			list.addView(entry)
 		}
 	}
 
+	/** "오늘 · 1월 1일 금요일", "12월 31일 목요일", and the year once it is not this one. */
+	private fun dayHeading(at: Long): String {
+		if (at <= 0) return "날짜 없이 적어 둔 것"
+		val then = Calendar.getInstance().apply { timeInMillis = at }
+		val now = Calendar.getInstance()
+		val sameYear = then.get(Calendar.YEAR) == now.get(Calendar.YEAR)
+		val date = SimpleDateFormat(if (sameYear) "M월 d일 EEEE" else "yyyy년 M월 d일 EEEE", Locale.KOREAN).format(Date(at))
+		val days = ((startOfDay(now) - startOfDay(then)) / 86_400_000L).toInt()
+		return when (days) { 0 -> "오늘 · $date"; 1 -> "어제 · $date"; else -> date }
+	}
+
+	private fun startOfDay(c: Calendar) = (c.clone() as Calendar).apply {
+		set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+	}.timeInMillis
+
+	/** Under a memo: "13:55 · 종로구 세종로". The day is already the heading above, the city rarely news. */
+	private fun underline(memo: Memo): String {
+		val parts = mutableListOf<String>()
+		if (memo.at > 0) parts += SimpleDateFormat("HH:mm", Locale.KOREAN).format(Date(memo.at))
+		val place = memo.place?.trim()
+		if (!place.isNullOrEmpty()) parts += place.split(" ").let { if (it.size > 2) it.drop(1) else it }.joinToString(" ")
+		else if (memo.lat != null && memo.lng != null) parts += String.format(Locale.US, "%.4f, %.4f", memo.lat, memo.lng)
+		return parts.joinToString(" · ")
+	}
+
 	private fun edit(memo: Memo) {
-		val box = editBox(memo.text, "")
+		val box = writingLine(memo.text, "").apply { minLines = 2 }
 		val frame = FrameLayout(this).apply {
-			setPadding(px(20), px(12), px(20), 0)
+			setPadding(px(24), px(16), px(24), 0)
 			addView(box)
 		}
 		val dialog = AlertDialog.Builder(this, R.style.AlertDialogTheme)
-			.setTitle("메모 수정")
 			.setView(frame)
 			.setPositiveButton("저장") { _, _ ->
 				// The time and place stay as they were: they say when and where it was first written.
 				val changed = box.text?.toString()?.trim().orEmpty()
-				if (changed.isNotEmpty() && changed != memo.text) MemoStore.update(this, memo.text, memo.at) { it.copy(text = changed) }
+				if (changed.isNotEmpty() && changed != memo.text) {
+					opened = null
+					MemoStore.update(this, memo.text, memo.at) { it.copy(text = changed) }
+				}
 			}
 			.setNegativeButton("취소", null)
 			.create()
@@ -217,15 +266,15 @@ class MainActivity : AppCompatActivity() {
 	private fun mapScreen(focus: Memo?): View {
 		val root = LinearLayout(this).apply {
 			orientation = LinearLayout.VERTICAL
-			setPadding(px(16), px(12), px(16), 0)
+			setPadding(px(20), px(24), px(20), 0)
 		}
-		val header = text("", 15f)
+		val header = meta("").apply { setPadding(px(8), 0, px(8), 0) }
 		root.addView(header)
 		mapHeader = header
 
 		val list = LinearLayout(this).apply {
 			orientation = LinearLayout.VERTICAL
-			setPadding(px(4), px(4), 0, px(24))
+			setPadding(px(8), 0, px(8), px(32))
 		}
 		val view = MemoMapView(this).apply {
 			tilesOn = Settings.tilesOn(this@MainActivity)
@@ -233,24 +282,26 @@ class MainActivity : AppCompatActivity() {
 		}
 		map = view
 		val frame = FrameLayout(this).apply {
-			setBackgroundResource(R.drawable.eink_box)
-			setPadding(px(2), px(2), px(2), px(2))
+			setBackgroundResource(R.drawable.soft_box)
+			setPadding(px(1), px(1), px(1), px(1))
+			clipToOutline = true
 			addView(view)
 		}
-		root.addView(frame, LinearLayout.LayoutParams(MATCH_PARENT, px(250)).apply { topMargin = px(8) })
+		root.addView(frame, LinearLayout.LayoutParams(MATCH_PARENT, px(260)).apply { topMargin = px(12) })
 
-		val buttons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-		fun add(label: String, description: String, onClick: () -> Unit) = buttons.addView(button(label, onClick).apply {
+		val words = LinearLayout(this).apply {
+			orientation = LinearLayout.HORIZONTAL
+			setPadding(px(8), 0, px(8), 0)
+		}
+		fun add(label: String, description: String, onClick: () -> Unit) = words.addView(link(label, onClick).apply {
 			contentDescription = description
-			setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
-			minHeight = px(44); minimumHeight = px(44)
-			minWidth = px(56); minimumWidth = px(56)
-		}, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginEnd = px(8) })
+			setPadding(0, px(12), px(22), px(8))
+		})
 		add("크게", "지도 크게") { view.zoomBy(1) }
 		add("작게", "지도 작게") { view.zoomBy(-1) }
 		add("전체", "모든 장소 보기") { view.fitAll() }
-		root.addView(buttons, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = px(8) })
-		root.addView(ScrollView(this).apply { addView(list) }, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f).apply { topMargin = px(4) })
+		root.addView(words)
+		root.addView(ScrollView(this).apply { isVerticalScrollBarEnabled = false; addView(list) }, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
 		showOnMap(focus)
 		return root
 	}
@@ -260,9 +311,9 @@ class MainActivity : AppCompatActivity() {
 		val placed = memos.count { it.hasPlace }
 		val without = memos.size - placed
 		mapHeader?.text = when {
-			placed == 0 -> "장소가 저장된 메모가 아직 없어요.\n\n'설정'에서 '메모에 위치 저장'을 켜면, 그 뒤에 쓰는 메모부터 쓴 곳이 여기에 점으로 찍혀요."
-			without > 0 -> "장소가 있는 메모 ${placed}개 · 장소 없는 ${without}개는 빠져 있어요"
-			else -> "장소가 있는 메모 ${placed}개 · 점을 누르면 그곳의 메모가 나와요"
+			placed == 0 -> "장소가 남은 메모가 아직 없어요. '설정'에서 '메모에 위치 저장'을 켜면, 그 뒤에 쓰는 메모부터 쓴 곳이 여기에 점으로 찍혀요."
+			without > 0 -> "메모를 쓴 곳 · 장소가 남은 ${placed}개 (${without}개는 장소 없음)"
+			else -> "메모를 쓴 곳 · ${placed}개"
 		}
 		map?.setMemos(memos, focus)
 	}
@@ -270,13 +321,12 @@ class MainActivity : AppCompatActivity() {
 	private fun showPlace(list: LinearLayout, place: MemoMapView.Place?) {
 		list.removeAllViews()
 		if (place == null) return
-		list.addView(text("${place.name ?: "이름 없는 곳"} · 메모 ${place.memos.size}개", 15f, bold = true),
-			LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = px(8) })
-		if (place.spread) list.addView(text("점을 한 번 더 누르면 펼쳐져요", 14f), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = px(2) })
+		val heading = "${place.name ?: "이름 없는 곳"}에서 ${place.memos.size}개" + if (place.spread) " · 점을 한 번 더 누르면 펼쳐져요" else ""
+		list.addView(meta(heading).apply { letterSpacing = 0.06f }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = px(8) })
 		for (memo in place.memos) {
-			list.addView(text(memo.text, 17f).apply { setTextIsSelectable(true) }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = px(14) })
+			list.addView(body(memo.text, 18f), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = px(18) })
 			val details = memo.details()
-			if (details.isNotEmpty()) list.addView(text(details, 14f), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = px(4) })
+			if (details.isNotEmpty()) list.addView(meta(details), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = px(6) })
 		}
 	}
 
@@ -285,27 +335,25 @@ class MainActivity : AppCompatActivity() {
 	private fun settingsScreen(): View {
 		val column = LinearLayout(this).apply {
 			orientation = LinearLayout.VERTICAL
-			setPadding(px(20), px(8), px(16), px(32))
+			setPadding(px(28), px(20), px(28), px(48))
 		}
 		fun toggle(name: String, about: String, on: Boolean, onClick: () -> Unit) {
 			val row = LinearLayout(this).apply {
 				orientation = LinearLayout.HORIZONTAL
-				gravity = Gravity.CENTER_VERTICAL
-				setPadding(0, px(16), 0, px(16))
+				setPadding(0, px(22), 0, px(22))
+				contentDescription = "$name ${if (on) "켜짐" else "꺼짐"}"
+				setOnClickListener { onClick() }
 			}
 			val words = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-			words.addView(text(name, 18f, bold = true))
-			words.addView(text(about, 15f), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = px(4) })
-			row.addView(words, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { marginEnd = px(12) })
-			row.addView(AppCompatButton(ContextThemeWrapper(this, R.style.Eink_Tab), null, 0).apply {
-				text = if (on) "켜짐" else "꺼짐"
-				isSelected = on
-				contentDescription = "$name ${if (on) "켜짐" else "꺼짐"}"
-				minWidth = px(76); minimumWidth = px(76)
-				setOnClickListener { onClick() }
+			words.addView(body(name, 18f))
+			words.addView(meta(about), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = px(8) })
+			row.addView(words, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { marginEnd = px(20) })
+			row.addView(body(if (on) "켜짐" else "꺼짐", 16f).apply {
+				setTextColor(if (on) ink else soft)
+				if (on) paintFlags = paintFlags or Paint.UNDERLINE_TEXT_FLAG
 			})
 			column.addView(row)
-			column.addView(rule(), LinearLayout.LayoutParams(MATCH_PARENT, px(2)))
+			column.addView(rule(), LinearLayout.LayoutParams(MATCH_PARENT, px(1)))
 		}
 		toggle(
 			"메모에 위치 저장",
@@ -320,19 +368,18 @@ class MainActivity : AppCompatActivity() {
 		}
 		toggle(
 			"지도 배경 받기",
-			"지도 탭에서 OpenStreetMap의 지도를 받아 점 뒤에 깔아요. 보고 있는 지역이 그 서버에 전달돼요. 메모 내용은 보내지 않아요. 끄면 점만 보여요.",
+			"지도에서 OpenStreetMap의 지도를 받아 점 뒤에 깔아요. 보고 있는 지역이 그 서버에 전달돼요. 메모 내용은 보내지 않아요. 끄면 점만 보여요.",
 			Settings.tilesOn(this),
 		) {
 			Settings.prefs(this).edit { putBoolean(Settings.PREF_TILES, !Settings.tilesOn(this@MainActivity)) }
 			select(Tab.SETTINGS)
 		}
-		column.addView(text(
+		column.addView(meta(
 			"메모는 이 폰 안에만 저장돼요.\n\n" +
 				"Minimal Kit KR 키보드를 함께 쓰면, 어느 앱에서든 이모지 키 + N으로 쓴 메모가 여기에 모여요.\n\n" +
-				"지도: © OpenStreetMap 기여자\n버전 ${BuildConfig.VERSION_NAME}",
-			15f,
-		), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = px(20) })
-		return ScrollView(this).apply { addView(column) }
+				"지도 © OpenStreetMap 기여자 · Minimal Memo ${BuildConfig.VERSION_NAME}",
+		), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = px(28) })
+		return ScrollView(this).apply { isVerticalScrollBarEnabled = false; addView(column) }
 	}
 
 	private fun setLocation(on: Boolean) {
@@ -347,36 +394,50 @@ class MainActivity : AppCompatActivity() {
 		else Toast.makeText(this, "위치 권한이 없어서 켜지 못했어요", Toast.LENGTH_LONG).show()
 	}
 
-	// --- small pieces ---
+	// --- the few kinds of writing on a page ---
 
-	private fun text(s: String, sp: Float, bold: Boolean = false) = TextView(this).apply {
+	/** What was written: serif (the phone's 명조), with air between the lines. */
+	private fun body(s: String, sp: Float) = TextView(this).apply {
 		text = s
+		typeface = Typeface.SERIF
 		setTextColor(ink)
 		setTextSize(TypedValue.COMPLEX_UNIT_SP, sp)
-		if (bold) { typeface = this@MainActivity.bold; includeFontPadding = false } else setLineSpacing(0f, 1.15f)
+		setLineSpacing(0f, 1.45f)
 	}
 
-	private fun button(label: String, onClick: () -> Unit) =
-		AppCompatButton(ContextThemeWrapper(this, R.style.Eink_Button), null, 0).apply {
-			text = label
-			setOnClickListener { onClick() }
-		}
+	/** What comes second: days, times, places, explanations. Small and grey. */
+	private fun meta(s: String) = TextView(this).apply {
+		text = s
+		setTextColor(soft)
+		setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
+		setLineSpacing(0f, 1.4f)
+	}
 
-	private fun editBox(initial: String, hint: String) = AppCompatEditText(this).apply {
+	/** Something to do, as a word; no box around it. */
+	private fun link(label: String, onClick: () -> Unit) = TextView(this).apply {
+		text = label
+		setTextColor(ink)
+		setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+		setPadding(px(12), px(12), 0, px(12))
+		setOnClickListener { onClick() }
+	}
+
+	private fun writingLine(initial: String, hint: String) = AppCompatEditText(this).apply {
 		setText(initial)
 		setSelection(initial.length)
 		this.hint = hint
+		typeface = Typeface.SERIF
 		setTextColor(ink)
-		setHintTextColor(ink)
-		setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
-		setBackgroundResource(R.drawable.eink_box)
-		setPadding(px(12), px(10), px(12), px(10))
-		minLines = 2
+		setHintTextColor(soft)
+		setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
+		setLineSpacing(0f, 1.45f)
+		background = null
+		setPadding(0, 0, 0, 0)
 		maxLines = 8
 		gravity = Gravity.TOP or Gravity.START
 	}
 
-	private fun rule() = View(this).apply { setBackgroundColor(ink) }
+	private fun rule() = View(this).apply { setBackgroundColor(hair) }
 
 	companion object {
 		private const val STATE_TAB = "tab"
