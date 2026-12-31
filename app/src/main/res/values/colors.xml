@@ -3,7 +3,7 @@
     <!-- E-ink palette: pure ink on paper, swapped at night. No greys. -->
     <color name="ink">#FF000000</color>
     <color name="paper">#FFFFFFFF</color>
-    <!-- 빠른 메모 only: a quiet grey for times and places, and for thin rules. -->
+    <!-- The picker: a quiet grey for what comes second (other tabs, times, places) and for thin rules. -->
     <color name="memo_soft">#FF6E6E6E</color>
     <color name="memo_hair">#FFBDBDBD</color>
 </resources>

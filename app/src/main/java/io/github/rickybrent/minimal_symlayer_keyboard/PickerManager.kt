@@ -403,7 +403,7 @@ class PickerManager(private val context: Context, private val service: InputMeth
         // Remove the searchBar watcher before switching
         activeTextWatcher?.let { searchBar.removeTextChangedListener(it) }
 
-        // The current tab is drawn filled; all three stay visible so the choices are always clear.
+        // The current tab is the underlined word; the others stay visible in grey.
         tabEmoji.isSelected = viewType == ViewType.EMOJI
         tabClipboard.isSelected = viewType == ViewType.CLIPBOARD
         tabSym.isSelected = viewType == ViewType.SYMBOL
@@ -414,10 +414,8 @@ class PickerManager(private val context: Context, private val service: InputMeth
         searchBar.visibility = View.VISIBLE
         searchComposer.abandon()
         searchBar.setText("")
-        // The search box is a box; for memos it becomes a line to write on (see MEMO below).
-        searchBar.setBackgroundResource(R.drawable.eink_box)
+        // A line to search on; for memos it is written on, in the memo app's serif (see MEMO below).
         searchBar.typeface = android.graphics.Typeface.DEFAULT
-        searchBar.setHintTextColor(context.getColor(R.color.ink))
 
         when (viewType) {
             ViewType.EMOJI -> {
@@ -464,9 +462,7 @@ class PickerManager(private val context: Context, private val service: InputMeth
                 showMemoEmpty(adapter.isEmpty())
                 searchBar.requestFocus()
                 // A notebook, not a form: a serif line to write on, the memos below as lines of their own.
-                searchBar.setBackgroundResource(R.drawable.memo_line)
                 searchBar.typeface = android.graphics.Typeface.SERIF
-                searchBar.setHintTextColor(context.getColor(R.color.memo_soft))
                 searchBar.hint = "지금 떠오른 것 · Enter로 남기기"
             }
             ViewType.HANGUL -> {

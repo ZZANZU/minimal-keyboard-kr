@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Inline picker shown above the app while typing: text tabs, optional search, content. -->
+<!-- Inline picker shown above the app while typing: tabs as words, a line to search or write on, content. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -8,7 +8,7 @@
 
     <View
         android:layout_width="match_parent"
-        android:layout_height="3dp"
+        android:layout_height="1dp"
         android:background="@color/ink" />
 
     <LinearLayout
@@ -82,7 +82,7 @@
         android:layout_marginStart="8dp"
         android:layout_marginTop="8dp"
         android:layout_marginEnd="8dp"
-        android:background="@drawable/eink_box"
+        android:background="@drawable/memo_line"
         android:hint="이모지 검색"
         android:inputType="textMultiLine"
         android:maxLines="4"
@@ -92,7 +92,7 @@
         android:paddingEnd="12dp"
         android:paddingBottom="8dp"
         android:textColor="@color/ink"
-        android:textColorHint="@color/ink"
+        android:textColorHint="@color/memo_soft"
         android:textSize="17sp" />
 
     <TextView
