@@ -3,7 +3,9 @@ package io.github.zzanzu.minimalmemo
 import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.os.Bundle
@@ -21,6 +23,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.AppCompatEditText
@@ -56,6 +59,25 @@ class MainActivity : AppCompatActivity() {
 	private val onMemosChanged: () -> Unit = {
 		memoList?.let { fillMemoList(it) }
 		map?.let { showOnMap(null) }
+	}
+
+	// 옵시디언 일간 노트에 넣기: the user points at the vault's folder once; the phone then lets this app write there.
+	private val pickVault = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
+		if (tree == null) return@registerForActivityResult
+		if (!Obsidian.isVault(this, tree)) {
+			AlertDialog.Builder(this, R.style.AlertDialogTheme)
+				.setMessage("고른 폴더는 옵시디언 보관함이 아닌 것 같아요.\n\n보관함의 맨 위 폴더(안에 .obsidian 폴더가 있는 곳)를 골라 주세요. 보통 Documents/Obsidian 아래에 있어요.")
+				.setPositiveButton("확인", null)
+				.show()
+			return@registerForActivityResult
+		}
+		contentResolver.takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+		Settings.prefs(this).edit {
+			putString(Obsidian.PREF_VAULT, tree.toString())
+			putBoolean(Obsidian.PREF_ON, true)
+			remove(Obsidian.PREF_RESULT)
+		}
+		if (tab == Tab.SETTINGS) select(Tab.SETTINGS)
 	}
 
 	private val backToMemos = object : OnBackPressedCallback(false) {
@@ -395,6 +417,32 @@ class MainActivity : AppCompatActivity() {
 		) {
 			Settings.prefs(this).edit { putBoolean(Settings.PREF_TILES, !Settings.tilesOn(this@MainActivity)) }
 			select(Tab.SETTINGS)
+		}
+		val obsidianOn = Obsidian.isOn(this)
+		toggle(
+			"옵시디언 일간 노트에 넣기",
+			"메모를 쓰면 그날의 옵시디언 일간 노트 '오늘의 생각' 아래에 한 줄로 들어가요. 켤 때 이 폰의 옵시디언 보관함 폴더를 한 번 골라요. 다른 기기로 가는 것은 옵시디언의 동기화가 해요." +
+				(Obsidian.describe(this)?.takeIf { obsidianOn }?.let { "\n\n$it" } ?: ""),
+			obsidianOn,
+		) {
+			if (obsidianOn) {
+				Settings.prefs(this).edit { putBoolean(Obsidian.PREF_ON, false) }
+				select(Tab.SETTINGS)
+			} else {
+				Toast.makeText(this, "옵시디언 보관함 폴더를 고르고 '이 폴더 사용'을 눌러 주세요", Toast.LENGTH_LONG).show()
+				pickVault.launch(Uri.parse("content://com.android.externalstorage.documents/document/primary%3ADocuments%2FObsidian"))
+			}
+		}
+		if (obsidianOn) {
+			column.addView(link("지난 메모도 일간 노트에 넣기") {
+				val memos = MemoStore.load(this).filter { it.at > 0 }
+				AlertDialog.Builder(this, R.style.AlertDialogTheme)
+					.setMessage("시간이 남아 있는 메모 ${memos.size}개를 각각 쓴 날의 일간 노트에 넣을까요?\n\n이미 들어 있는 메모는 다시 넣지 않아요. 그날의 노트가 없으면 새로 만들어요.")
+					.setPositiveButton("넣기") { _, _ -> Obsidian.putAll(this, memos) }
+					.setNegativeButton("취소", null)
+					.show()
+			}.apply { setPadding(0, px(14), 0, px(14)) })
+			column.addView(rule(), LinearLayout.LayoutParams(MATCH_PARENT, px(1)))
 		}
 		column.addView(meta(
 			"메모는 이 폰 안에만 저장돼요.\n\n" +

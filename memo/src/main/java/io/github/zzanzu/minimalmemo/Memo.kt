@@ -91,6 +91,7 @@ object MemoStore {
 	fun add(context: Context, text: String): Memo {
 		val memo = Memo(text, System.currentTimeMillis())
 		save(context, load(context).apply { add(0, memo) })
+		Obsidian.put(context, null, memo)
 		return memo
 	}
 
@@ -118,8 +119,10 @@ object MemoStore {
 		val memos = load(context)
 		val i = memos.indexOfFirst { it.text == text && it.at == at }
 		if (i < 0) return false
-		memos[i] = change(memos[i])
+		val old = memos[i]
+		memos[i] = change(old)
 		save(context, memos)
+		Obsidian.put(context, old, memos[i])
 		return true
 	}
 
