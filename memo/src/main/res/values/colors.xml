@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Ink on paper, with a quiet grey for what comes second (times, places) and for thin rules. -->
-    <color name="soft">#FF6E6E6E</color>
+    <color name="soft">#FF444444</color>
     <color name="hair">#FFBDBDBD</color>
     <color name="ink">#FF000000</color>
     <color name="paper">#FFFFFFFF</color>
