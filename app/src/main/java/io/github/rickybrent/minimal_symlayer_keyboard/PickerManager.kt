@@ -94,6 +94,19 @@ class PickerManager(private val context: Context, private val service: InputMeth
         }
         if (searchBar.hasFocus() && handleAltKey(event)) return true
 
+        // The mic/dot key is not a printing key, so the box would ignore it: type the full stop
+        // here ('>' with Shift, as in an app's text field). Holding it does not start dictation.
+        if (searchBar.hasFocus() && keyCode == MP01_KEYCODE_DICTATE) {
+            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                searchIc()?.let { ic ->
+                    searchComposer.commit(ic)
+                    ic.commitText(if (event.isShiftPressed || shiftTapped) ">" else ".", 1)
+                }
+                shiftTapped = false
+            }
+            return true
+        }
+
         if (event.action == KeyEvent.ACTION_UP && keyCode == MP01_KEYCODE_EMOJI_PICKER) {
             // Prevent the key up event from the opening hotkey from immediately closing the popup.
             if (!initialPressComplete && System.currentTimeMillis() - popupShownTime < 1000) {
