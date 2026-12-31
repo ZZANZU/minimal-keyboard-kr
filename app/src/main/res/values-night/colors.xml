@@ -2,4 +2,6 @@
 <resources>
     <color name="ink">#FFFFFFFF</color>
     <color name="paper">#FF000000</color>
+    <color name="memo_soft">#FFA8A8A8</color>
+    <color name="memo_hair">#FF5A5A5A</color>
 </resources>

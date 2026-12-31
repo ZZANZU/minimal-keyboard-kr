@@ -414,6 +414,10 @@ class PickerManager(private val context: Context, private val service: InputMeth
         searchBar.visibility = View.VISIBLE
         searchComposer.abandon()
         searchBar.setText("")
+        // The search box is a box; for memos it becomes a line to write on (see MEMO below).
+        searchBar.setBackgroundResource(R.drawable.eink_box)
+        searchBar.typeface = android.graphics.Typeface.DEFAULT
+        searchBar.setHintTextColor(context.getColor(R.color.ink))
 
         when (viewType) {
             ViewType.EMOJI -> {
@@ -455,11 +459,15 @@ class PickerManager(private val context: Context, private val service: InputMeth
                 val adapter = getMemoAdapter()
                 recyclerView.layoutManager = LinearLayoutManager(context)
                 recyclerView.adapter = adapter
-                emptyClipboardMessage.text = "저장한 메모가 없어요.\n위 칸에 쓰고 Enter를 누르면 저장돼요."
+                emptyClipboardMessage.text = "아직 아무것도 적지 않았어요.\n위 줄에 쓰고 Enter를 누르면 남아요."
                 adapter.refresh()
                 showMemoEmpty(adapter.isEmpty())
                 searchBar.requestFocus()
-                searchBar.hint = "메모 쓰고 Enter로 저장 (메모를 누르면 입력돼요)"
+                // A notebook, not a form: a serif line to write on, the memos below as lines of their own.
+                searchBar.setBackgroundResource(R.drawable.memo_line)
+                searchBar.typeface = android.graphics.Typeface.SERIF
+                searchBar.setHintTextColor(context.getColor(R.color.memo_soft))
+                searchBar.hint = "지금 떠오른 것 · Enter로 남기기"
             }
             ViewType.HANGUL -> {
                 recyclerView.visibility = View.VISIBLE

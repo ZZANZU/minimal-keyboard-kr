@@ -1,51 +1,56 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One memo: the text (tap to type it), under it when and where it was saved, then 삭제. -->
+<!--
+    One memo, as a line in a notebook: the text (tap to type it), under it in small grey when and
+    where it was written, and 삭제 as a quiet word at the end of that line.
+-->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@drawable/eink_row"
-    android:gravity="center_vertical"
-    android:minHeight="64dp"
-    android:orientation="horizontal"
-    android:paddingStart="12dp"
-    android:paddingTop="8dp"
-    android:paddingEnd="8dp"
-    android:paddingBottom="8dp">
+    android:background="@drawable/memo_line"
+    android:orientation="vertical"
+    android:paddingStart="20dp"
+    android:paddingTop="12dp"
+    android:paddingEnd="8dp">
+
+    <TextView
+        android:id="@+id/memo_text"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="12dp"
+        android:ellipsize="end"
+        android:fontFamily="serif"
+        android:lineSpacingMultiplier="1.3"
+        android:maxLines="2"
+        android:textColor="@color/ink"
+        android:textSize="17sp" />
 
     <LinearLayout
-        android:layout_width="0dp"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:orientation="vertical">
-
-        <TextView
-            android:id="@+id/memo_text"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:ellipsize="end"
-            android:maxLines="2"
-            android:textColor="@color/ink"
-            android:textSize="17sp" />
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
 
         <TextView
             android:id="@+id/memo_details"
-            android:layout_width="match_parent"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
+            android:layout_weight="1"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="@color/ink"
+            android:textColor="@color/memo_soft"
+            android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/memo_delete"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:minWidth="56dp"
+            android:minHeight="40dp"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:text="삭제"
+            android:textColor="@color/memo_soft"
             android:textSize="13sp" />
     </LinearLayout>
-
-    <Button
-        android:id="@+id/memo_delete"
-        style="@style/Eink.Button"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="6dp"
-        android:minHeight="44dp"
-        android:minWidth="64dp"
-        android:text="삭제"
-        android:textSize="15sp" />
 </LinearLayout>

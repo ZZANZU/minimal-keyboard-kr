@@ -43,6 +43,25 @@ data class QuickMemo(
 		else if (lat != null && lng != null) parts += String.format(Locale.US, "%.4f, %.4f", lat, lng)
 		return parts.joinToString(" · ")
 	}
+
+	/** For the picker's narrow line: "오늘 13:55 · 종로구 세종로" (the city is left out, the day only when it is not today). */
+	fun shortDetails(): String {
+		val parts = mutableListOf<String>()
+		if (at > 0) {
+			val now = Calendar.getInstance()
+			val then = Calendar.getInstance().apply { timeInMillis = at }
+			val pattern = when {
+				now.get(Calendar.YEAR) != then.get(Calendar.YEAR) -> "yyyy년 M월 d일 HH:mm"
+				now.get(Calendar.DAY_OF_YEAR) != then.get(Calendar.DAY_OF_YEAR) -> "M월 d일 HH:mm"
+				else -> "'오늘' HH:mm"
+			}
+			parts += SimpleDateFormat(pattern, Locale.KOREAN).format(Date(at))
+		}
+		val name = place?.trim()
+		if (!name.isNullOrEmpty()) parts += name.split(" ").let { if (it.size > 2) it.drop(1) else it }.joinToString(" ")
+		else if (lat != null && lng != null) parts += String.format(Locale.US, "%.4f, %.4f", lat, lng)
+		return parts.joinToString(" · ")
+	}
 }
 
 /**
@@ -210,9 +229,7 @@ class QuickMemoAdapter(
 	override fun onBindViewHolder(holder: Holder, position: Int) {
 		val memo = items[position]
 		holder.text.text = memo.text
-		val details = memo.details()
-		holder.details.text = details
-		holder.details.visibility = if (details.isEmpty()) View.GONE else View.VISIBLE
+		holder.details.text = memo.shortDetails()
 		holder.itemView.setOnClickListener { onSelected(memo.text) }
 		holder.delete.setOnClickListener {
 			memos.remove(memo)
