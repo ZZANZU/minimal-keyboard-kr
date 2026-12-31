@@ -178,6 +178,9 @@ class MainActivity : AppCompatActivity() {
 				day = heading
 				list.addView(meta(heading).apply { letterSpacing = 0.06f },
 					LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = px(if (list.childCount == 0) 12 else 40) })
+			} else {
+				// A faint line between one memo and the next of the same day.
+				list.addView(rule(), LinearLayout.LayoutParams(MATCH_PARENT, px(1)).apply { topMargin = px(18) })
 			}
 			val entry = LinearLayout(this).apply {
 				orientation = LinearLayout.VERTICAL
@@ -323,7 +326,8 @@ class MainActivity : AppCompatActivity() {
 		if (place == null) return
 		val heading = "${place.name ?: "이름 없는 곳"}에서 ${place.memos.size}개" + if (place.spread) " · 점을 한 번 더 누르면 펼쳐져요" else ""
 		list.addView(meta(heading).apply { letterSpacing = 0.06f }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = px(8) })
-		for (memo in place.memos) {
+		for ((i, memo) in place.memos.withIndex()) {
+			if (i > 0) list.addView(rule(), LinearLayout.LayoutParams(MATCH_PARENT, px(1)).apply { topMargin = px(18) })
 			list.addView(body(memo.text, 18f), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = px(18) })
 			val details = memo.details()
 			if (details.isNotEmpty()) list.addView(meta(details), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = px(6) })
