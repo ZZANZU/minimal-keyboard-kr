@@ -8,6 +8,12 @@
 			android:title="메모 목록"
 			android:summary="이모지 키 + N으로 적어 둔 메모를 시간·장소와 함께 모아 보기"
 			app:fragment="io.github.rickybrent.minimal_symlayer_keyboard.MemosFragment" />
+		<Preference
+			android:key="nav_memo_map"
+			android:layout="@layout/pref_row_nav"
+			android:title="메모 지도"
+			android:summary="메모를 쓴 곳들을 점으로 찍어 보기. 인터넷 없이 저장된 좌표만으로 그려요"
+			app:fragment="io.github.rickybrent.minimal_symlayer_keyboard.MemoMapFragment" />
 	</PreferenceCategory>
 	<PreferenceCategory android:title="화면 아래 버튼">
 		<SwitchPreference
