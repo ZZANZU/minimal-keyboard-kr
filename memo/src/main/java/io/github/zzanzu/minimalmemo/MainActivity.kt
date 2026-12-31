@@ -421,7 +421,7 @@ class MainActivity : AppCompatActivity() {
 		val obsidianOn = Obsidian.isOn(this)
 		toggle(
 			"옵시디언 일간 노트에 넣기",
-			"메모를 쓰면 그날의 옵시디언 일간 노트 '오늘의 생각' 아래에 한 줄로 들어가요. 켤 때 이 폰의 옵시디언 보관함 폴더를 한 번 골라요. 다른 기기로 가는 것은 옵시디언의 동기화가 해요." +
+			"메모를 쓰면 그날의 옵시디언 일간 노트 '오늘의 생각' 아래에 한 줄로 들어가요. 줄 끝에는 ${Obsidian.TAG} 태그가 붙어요. 켤 때 이 폰의 옵시디언 보관함 폴더를 한 번 골라요. 다른 기기로 가는 것은 옵시디언의 동기화가 해요." +
 				(Obsidian.describe(this)?.takeIf { obsidianOn }?.let { "\n\n$it" } ?: ""),
 			obsidianOn,
 		) {

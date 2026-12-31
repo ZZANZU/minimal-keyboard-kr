@@ -25,6 +25,9 @@ object Obsidian {
 	const val PREF_RESULT = "pref_obsidian_result"
 	private const val HEADING = "오늘의 생각"
 
+	/** Marks a line as a memo written on the phone, so they can be gathered in Obsidian's tag pane. */
+	const val TAG = "#미니멀폰"
+
 	// One at a time, off the main thread: two memos must not rewrite the same note at once.
 	private val worker = Executors.newSingleThreadExecutor()
 
@@ -95,25 +98,28 @@ object Obsidian {
 		return "${SimpleDateFormat("M월 d일 HH:mm", Locale.KOREAN).format(Date())} · ${fileName.removeSuffix(".md")}"
 	}
 
-	/** "- 13:55 글 · 종로구 세종로"; further lines of the memo are indented under it. */
+	/** "- 13:55 글 · 종로구 세종로 #미니멀폰"; further lines of the memo are indented under it. */
 	private fun lines(memo: Memo, withPlace: Boolean): List<String> {
 		val text = memo.text.trim().lines()
 		val first = "- ${SimpleDateFormat("HH:mm", Locale.KOREAN).format(Date(memo.at))} ${text.first()}"
 		val place = memo.place?.trim()?.takeIf { withPlace && it.isNotEmpty() }
 			?.split(" ")?.let { if (it.size > 2) it.drop(1) else it }?.joinToString(" ")
 		val body = listOf(first) + text.drop(1).map { "  $it" }
-		return if (place == null) body else body.dropLast(1) + (body.last() + " · " + place)
+		if (!withPlace) return body
+		return body.dropLast(1) + (body.last() + (if (place == null) "" else " · $place") + " $TAG")
 	}
 
 	/** The note with the memo's line added under the heading, or put in place of its earlier line. */
 	internal fun withMemo(note: String, old: Memo?, memo: Memo): String {
+		// A note written on Windows keeps its line endings; nothing but the memo's line may change.
+		if (note.contains("\r\n")) return withMemo(note.replace("\r\n", "\n"), old, memo).replace("\n", "\r\n")
 		val all = note.lines().toMutableList()
 		val fresh = lines(memo, withPlace = true)
 
 		// Already there (this memo, or it as it was)? Then that line is the one to rewrite.
 		for (known in listOfNotNull(old, memo)) {
 			val head = lines(known, withPlace = false).first()
-			val at = all.indexOfFirst { it == head || it.startsWith("$head · ") }
+			val at = all.indexOfFirst { it == head || it.startsWith("$head · ") || it == "$head $TAG" }
 			if (at < 0) continue
 			var end = at + 1
 			while (end < all.size && all[end].startsWith("  ") && all[end].isNotBlank()) end++
