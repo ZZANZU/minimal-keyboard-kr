@@ -1,0 +1,24 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="64"
+    android:viewportHeight="64">
+  <!--
+    Minimal Memo: lines of writing and the dot of the place they were written. Lines only, the
+    weight of the phone's own icons, and well inside the frame the MP01 launcher draws itself.
+  -->
+  <group android:scaleX="0.75"
+      android:scaleY="0.75"
+      android:translateX="8"
+      android:translateY="8">
+    <path
+        android:pathData="M20,23H44 M20,32H44 M20,41H31"
+        android:strokeColor="#000000"
+        android:strokeWidth="2.6"
+        android:strokeLineCap="round"/>
+    <path
+        android:pathData="M37.5,41a3.5,3.5 0,1 0,7 0a3.5,3.5 0,1 0,-7 0"
+        android:strokeColor="#000000"
+        android:strokeWidth="2.6"/>
+  </group>
+</vector>

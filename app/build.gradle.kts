@@ -30,6 +30,8 @@ android {
 			signingConfig = signingConfigs.getByName("debug")
 		}
 	}
+	// The Korean fonts, shared with the memo app.
+	sourceSets["main"].res.srcDir("../shared/res")
 	compileOptions {
 		sourceCompatibility = JavaVersion.VERSION_1_8
 		targetCompatibility = JavaVersion.VERSION_1_8

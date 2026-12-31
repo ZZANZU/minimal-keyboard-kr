@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- E-ink palette: pure ink on paper. No greys. -->
+    <color name="ink">#FF000000</color>
+    <color name="paper">#FFFFFFFF</color>
+    <color name="ic_launcher_background">#FFFFFF</color>
+</resources>

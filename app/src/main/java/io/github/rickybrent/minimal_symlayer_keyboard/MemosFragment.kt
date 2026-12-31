@@ -71,13 +71,9 @@ class MemosFragment : Fragment() {
 			return
 		}
 		column.addView(text("메모 ${memos.size}개 · 새 메모는 이모지 키 + N으로 써요", 15f))
-		if (memos.any { it.lat != null && it.lng != null }) {
-			column.addView(button("쓴 곳을 지도로 보기") {
-				parentFragmentManager.beginTransaction()
-					.replace(R.id.settings, MemoMapFragment().apply { arguments = Bundle().apply { putString(SettingsActivity.ARG_TITLE, "메모 지도") } })
-					.addToBackStack(null)
-					.commit()
-			}, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = px(10) })
+		MemoApp.launchIntent(ctx)?.takeIf { MemoApp.isInstalled(ctx) }?.let { open ->
+			column.addView(button("Minimal Memo 앱에서 보기") { startActivity(open) },
+				LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = px(10) })
 		}
 		for (memo in memos) {
 			val card = LinearLayout(ctx).apply {

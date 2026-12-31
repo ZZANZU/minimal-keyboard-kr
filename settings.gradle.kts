@@ -15,3 +15,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "Minimal Symlayer Keyboard"
 include(":app")
+include(":memo")

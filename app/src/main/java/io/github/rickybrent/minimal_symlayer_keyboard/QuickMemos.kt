@@ -2,6 +2,9 @@ package io.github.rickybrent.minimal_symlayer_keyboard
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Bundle
 import android.os.UserManager
 import android.view.LayoutInflater
 import android.view.View
@@ -43,8 +46,32 @@ data class QuickMemo(
 }
 
 /**
- * 빠른 메모 (emoji key + N): short notes typed in the picker, kept on the phone, newest first.
- * Stored in credential-protected storage, so they are only available once the phone is unlocked.
+ * The Minimal Memo app, when it is installed: the memos then live there, and this keyboard reads
+ * and writes them through its provider. Only an app signed with this keyboard's own key counts,
+ * so no other app can pose as it and collect what is written.
+ */
+object MemoApp {
+	const val PACKAGE = "io.github.zzanzu.minimalmemo"
+	private const val AUTHORITY = "$PACKAGE.memos"
+	val URI: Uri = Uri.parse("content://$AUTHORITY")
+
+	fun isInstalled(context: Context): Boolean = try {
+		val pm = context.packageManager
+		pm.resolveContentProvider(AUTHORITY, 0)?.packageName == PACKAGE &&
+			pm.checkSignatures(PACKAGE, context.packageName) == PackageManager.SIGNATURE_MATCH
+	} catch (e: Exception) {
+		false
+	}
+
+	fun launchIntent(context: Context) = context.packageManager.getLaunchIntentForPackage(PACKAGE)
+}
+
+/**
+ * 빠른 메모 (emoji key + N): short notes typed in the picker, newest first.
+ *
+ * With the Minimal Memo app installed they are kept in that app (see [MemoApp]); what this
+ * keyboard had kept itself is copied over the first time. Without it they stay here, in
+ * credential-protected storage, so they are only available once the phone is unlocked.
  */
 class QuickMemos(private val context: Context) {
 	private val prefs: SharedPreferences?
@@ -52,62 +79,105 @@ class QuickMemos(private val context: Context) {
 			?.takeIf { it.isUserUnlocked }
 			?.let { context.getSharedPreferences("quick_memos", Context.MODE_PRIVATE) }
 
-	fun load(): MutableList<QuickMemo> {
-		val json = prefs?.getString(KEY, null) ?: return mutableListOf()
+	/** Ask the memo app; null when it is not installed or did not answer, and the keyboard's own store is used. */
+	private fun remote(method: String, arg: String? = null, extras: Bundle? = null): Bundle? {
+		if (!MemoApp.isInstalled(context)) return null
 		return try {
-			val arr = JSONArray(json)
-			MutableList(arr.length()) { i ->
-				// Memos saved before times were kept are plain strings.
-				val o = arr.optJSONObject(i) ?: return@MutableList QuickMemo(arr.getString(i))
-				QuickMemo(
-					text = o.getString("t"),
-					at = o.optLong("at", 0),
-					lat = if (o.has("lat")) o.getDouble("lat") else null,
-					lng = if (o.has("lng")) o.getDouble("lng") else null,
-					place = if (o.has("place")) o.getString("place") else null,
-				)
-			}
+			handOver()
+			context.contentResolver.call(MemoApp.URI, method, arg, extras)
 		} catch (e: Exception) {
-			mutableListOf()
+			null
 		}
 	}
 
-	private fun save(memos: List<QuickMemo>) {
-		val arr = JSONArray()
-		for (m in memos) {
-			arr.put(JSONObject().apply {
-				put("t", m.text)
-				if (m.at > 0) put("at", m.at)
-				if (m.lat != null && m.lng != null) { put("lat", m.lat); put("lng", m.lng) }
-				if (m.place != null) put("place", m.place)
-			})
+	/**
+	 * Copy the memos kept here into the memo app, once. They are left here too, untouched, as
+	 * they were on that day. Runs again after a memo had to be saved here because the app did not answer.
+	 */
+	private fun handOver() {
+		val prefs = prefs ?: return
+		if (prefs.getBoolean(KEY_HANDED_OVER, false)) return
+		val local = loadLocal()
+		if (local.isNotEmpty()) {
+			context.contentResolver.call(MemoApp.URI, "import", toJson(local).toString(), null)
+				?: throw IllegalStateException("memo app did not take the memos")
 		}
-		prefs?.edit { putString(KEY, arr.toString()) }
+		prefs.edit { putBoolean(KEY_HANDED_OVER, true) }
+	}
+
+	fun load(): MutableList<QuickMemo> {
+		val json = remote("load")?.getString("json") ?: return loadLocal()
+		return parse(json)
+	}
+
+	private fun loadLocal(): MutableList<QuickMemo> = prefs?.getString(KEY, null)?.let(::parse) ?: mutableListOf()
+
+	private fun parse(json: String): MutableList<QuickMemo> = try {
+		val arr = JSONArray(json)
+		// Memos saved before times were kept are plain strings.
+		MutableList(arr.length()) { i -> arr.optJSONObject(i)?.let(::fromJson) ?: QuickMemo(arr.getString(i)) }
+	} catch (e: Exception) {
+		mutableListOf()
+	}
+
+	private fun fromJson(o: JSONObject) = QuickMemo(
+		text = o.getString("t"),
+		at = o.optLong("at", 0),
+		lat = if (o.has("lat")) o.getDouble("lat") else null,
+		lng = if (o.has("lng")) o.getDouble("lng") else null,
+		place = if (o.has("place")) o.getString("place") else null,
+	)
+
+	private fun toJson(m: QuickMemo) = JSONObject().apply {
+		put("t", m.text)
+		if (m.at > 0) put("at", m.at)
+		if (m.lat != null && m.lng != null) { put("lat", m.lat); put("lng", m.lng) }
+		if (m.place != null) put("place", m.place)
+	}
+
+	private fun toJson(memos: List<QuickMemo>) = JSONArray().apply { memos.forEach { put(toJson(it)) } }
+
+	private fun saveLocal(memos: List<QuickMemo>) {
+		prefs?.edit { putString(KEY, toJson(memos).toString()) }
 	}
 
 	fun add(text: String): QuickMemo {
+		remote("add", text)?.getString("json")?.let { return fromJson(JSONObject(it)) }
 		val memo = QuickMemo(text, System.currentTimeMillis())
-		val memos = load()
+		val memos = loadLocal()
 		memos.removeAll { it.text == text }
 		memos.add(0, memo)
 		while (memos.size > MAX) memos.removeAt(memos.lastIndex)
-		save(memos)
+		saveLocal(memos)
+		// If the memo app is there but did not answer, it gets this memo with the next hand-over.
+		prefs?.edit { putBoolean(KEY_HANDED_OVER, false) }
 		return memo
 	}
 
-	fun remove(memo: QuickMemo) = save(load().also { list -> list.removeAll { it.text == memo.text && it.at == memo.at } })
+	private fun key(memo: QuickMemo) = Bundle().apply { putString("text", memo.text); putLong("at", memo.at) }
+
+	fun remove(memo: QuickMemo) {
+		if (remote("remove", null, key(memo)) != null) return
+		saveLocal(loadLocal().also { list -> list.removeAll { it.text == memo.text && it.at == memo.at } })
+	}
 
 	/** The place arrives a little after the memo is saved; fill it in if the memo is still there. */
 	fun update(memo: QuickMemo, change: (QuickMemo) -> QuickMemo) {
-		val memos = load()
+		if (MemoApp.isInstalled(context)) {
+			// The memo as the app has it now: an earlier change (the coordinates) must not be lost to a later one (the name).
+			val current = load().firstOrNull { it.text == memo.text && it.at == memo.at } ?: return
+			if (remote("update", toJson(change(current)).toString(), key(memo)) != null) return
+		}
+		val memos = loadLocal()
 		val i = memos.indexOfFirst { it.text == memo.text && it.at == memo.at }
 		if (i < 0) return
 		memos[i] = change(memos[i])
-		save(memos)
+		saveLocal(memos)
 	}
 
 	companion object {
 		private const val KEY = "memos"
+		private const val KEY_HANDED_OVER = "handed_over_to_memo_app"
 		private const val MAX = 100
 	}
 }

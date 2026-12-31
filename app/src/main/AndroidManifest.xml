@@ -28,6 +28,8 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.HOME" />
         </intent>
+        <!-- 빠른 메모: with the Minimal Memo app installed, memos are kept there. -->
+        <package android:name="io.github.zzanzu.minimalmemo" />
     </queries>
 
     <application
