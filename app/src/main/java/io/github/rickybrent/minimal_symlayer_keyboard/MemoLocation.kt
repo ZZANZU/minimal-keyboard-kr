@@ -71,7 +71,7 @@ object MemoLocation {
 			val name = try {
 				@Suppress("DEPRECATION")
 				Geocoder(context, Locale.KOREAN).getFromLocation(lat, lng, 1)?.firstOrNull()?.let { a ->
-					// Korean address lines read "대한민국 서울특별시 송파구 잠실동 40-1": city, district
+					// Korean address lines read "대한민국 서울특별시 종로구 세종로 1": city, district
 					// and neighbourhood are the three words after the country.
 					val line = a.getAddressLine(0)?.removePrefix(a.countryName.orEmpty())?.trim()
 						?.split(' ')?.filter { it.isNotBlank() }?.take(3)?.joinToString(" ")
