@@ -296,13 +296,31 @@ class MainActivity : AppCompatActivity() {
 			orientation = LinearLayout.HORIZONTAL
 			setPadding(px(8), 0, px(8), 0)
 		}
+		val zooms = mutableListOf<View>()
 		fun add(label: String, description: String, onClick: () -> Unit) = words.addView(link(label, onClick).apply {
 			contentDescription = description
 			setPadding(0, px(12), px(22), px(8))
+			zooms += this
 		})
 		add("크게", "지도 크게") { view.zoomBy(1) }
 		add("작게", "지도 작게") { view.zoomBy(-1) }
 		add("전체", "모든 장소 보기") { view.fitAll() }
+		// The map can be put away to leave the page to the memos; it stays put away until brought back.
+		words.addView(View(this), LinearLayout.LayoutParams(0, 0, 1f))
+		val fold = link("") {}.apply { setPadding(px(12), px(12), 0, px(8)) }
+		fun setFolded(folded: Boolean) {
+			frame.visibility = if (folded) View.GONE else View.VISIBLE
+			zooms.forEach { it.visibility = if (folded) View.GONE else View.VISIBLE }
+			fold.text = if (folded) "지도 펼치기" else "지도 접기"
+		}
+		fold.setOnClickListener {
+			val folded = frame.visibility == View.VISIBLE
+			Settings.prefs(this).edit { putBoolean(Settings.PREF_MAP_FOLDED, folded) }
+			setFolded(folded)
+		}
+		words.addView(fold)
+		// Asked to show one memo's place: the map comes out for that.
+		setFolded(focus == null && Settings.prefs(this).getBoolean(Settings.PREF_MAP_FOLDED, false))
 		root.addView(words)
 		root.addView(ScrollView(this).apply { isVerticalScrollBarEnabled = false; addView(list) }, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
 		showOnMap(focus)
