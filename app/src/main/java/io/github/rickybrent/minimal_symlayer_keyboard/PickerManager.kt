@@ -52,6 +52,7 @@ class PickerManager(private val context: Context, private val service: InputMeth
     private lateinit var tabMemo: View
     private lateinit var tabHangul: View
     private var memoAdapter: QuickMemoAdapter? = null
+    private var newLineEnter = false
     private lateinit var emptyClipboardMessage: TextView
     private lateinit var recyclerView: RecyclerView
 
@@ -91,6 +92,27 @@ class PickerManager(private val context: Context, private val service: InputMeth
                 }
             }
             return false
+        }
+        // In a memo, Alt + Enter or Shift + Enter starts a new line (Enter alone keeps the memo),
+        // the same pair that breaks a line in apps where Enter sends.
+        if (searchBar.hasFocus() && currentView == ViewType.MEMO && keyCode == KeyEvent.KEYCODE_ENTER) {
+            if (event.action == KeyEvent.ACTION_DOWN && (service.pickerAltActive(event) || event.isShiftPressed || shiftTapped)) {
+                if (event.repeatCount == 0) {
+                    searchIc()?.let { ic ->
+                        searchComposer.commit(ic)
+                        ic.commitText("\n", 1)
+                    }
+                    shiftTapped = false
+                    service.pickerAltConsumed()
+                }
+                newLineEnter = true
+                return true
+            }
+            if (event.action == KeyEvent.ACTION_UP && newLineEnter) {
+                // The release of that Enter must not save the memo.
+                newLineEnter = false
+                return true
+            }
         }
         if (searchBar.hasFocus() && handleAltKey(event)) return true
 
@@ -295,7 +317,7 @@ class PickerManager(private val context: Context, private val service: InputMeth
             service.pickerAltConsumed()
             return true
         }
-        // Only keys that type something: Alt + Enter still saves the memo or picks the first result.
+        // Only keys that type something: Alt + Enter still picks the first result (in a memo it was a new line, above).
         val ch = if (event.isPrintingKey || keyCode == MP01_KEYCODE_EMOJI_PICKER) service.pickerAltChar(event) else null
         if (event.repeatCount == 0) service.pickerAltConsumed()
         if (ch == null) return false
