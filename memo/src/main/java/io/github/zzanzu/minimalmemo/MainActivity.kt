@@ -148,7 +148,7 @@ class MainActivity : AppCompatActivity() {
 			word.paintFlags = if (t == target) word.paintFlags or Paint.UNDERLINE_TEXT_FLAG else word.paintFlags and Paint.UNDERLINE_TEXT_FLAG.inv()
 		}
 		backToMemos.isEnabled = target != Tab.MEMOS
-		memoList = null; map = null; mapHeader = null
+		memoList = null; map = null; mapHeader = null; mapList = null
 		content.removeAllViews()
 		content.addView(when (target) {
 			Tab.MEMOS -> memosScreen()
@@ -371,6 +371,9 @@ class MainActivity : AppCompatActivity() {
 
 	// --- 지도: where the memos were written ---
 
+	private var mapList: LinearLayout? = null
+	private var mapFolded = false
+
 	private fun mapScreen(focus: Memo?): View {
 		val root = LinearLayout(this).apply {
 			orientation = LinearLayout.VERTICAL
@@ -386,9 +389,11 @@ class MainActivity : AppCompatActivity() {
 		}
 		val view = MemoMapView(this).apply {
 			tilesOn = Settings.tilesOn(this@MainActivity)
-			onSelected = { showPlace(list, it) }
+			// Put away, the map has no dot to report: the list shows every place then (see showPlaces).
+			onSelected = { if (!mapFolded) showPlace(list, it) }
 		}
 		map = view
+		mapList = list
 		val frame = FrameLayout(this).apply {
 			setBackgroundResource(R.drawable.soft_box)
 			setPadding(px(1), px(1), px(1), px(1))
@@ -414,6 +419,7 @@ class MainActivity : AppCompatActivity() {
 		words.addView(View(this), LinearLayout.LayoutParams(0, 0, 1f))
 		val fold = link("") {}.apply { setPadding(px(12), px(12), 0, px(8)) }
 		fun setFolded(folded: Boolean) {
+			mapFolded = folded
 			frame.visibility = if (folded) View.GONE else View.VISIBLE
 			zooms.forEach { it.visibility = if (folded) View.GONE else View.VISIBLE }
 			fold.text = if (folded) "지도 펼치기" else "지도 접기"
@@ -422,6 +428,8 @@ class MainActivity : AppCompatActivity() {
 			val folded = frame.visibility == View.VISIBLE
 			Settings.prefs(this).edit { putBoolean(Settings.PREF_MAP_FOLDED, folded) }
 			setFolded(folded)
+			// Without the map, every place; with it, the place whose dot is chosen.
+			if (folded) showPlaces(list, MemoStore.load(this)) else view.reportSelected()
 		}
 		words.addView(fold)
 		// Asked to show one memo's place: the map comes out for that.
@@ -442,14 +450,28 @@ class MainActivity : AppCompatActivity() {
 			else -> "메모를 쓴 곳 · ${placed}개"
 		}
 		map?.setMemos(memos, focus)
+		if (mapFolded) mapList?.let { showPlaces(it, memos) }
+	}
+
+	/** The map put away: the memos of every place, a place after another, newest place first. */
+	private fun showPlaces(list: LinearLayout, memos: List<Memo>) {
+		list.removeAllViews()
+		val byPlace = memos.filter { it.hasPlace }.groupBy { it.place?.trim()?.takeIf(String::isNotEmpty) }
+		for ((name, there) in byPlace.entries.sortedByDescending { e -> e.value.maxOf { it.at } }) {
+			addPlace(list, "${name ?: "이름 없는 곳"}에서 ${there.size}개", there, first = list.childCount == 0)
+		}
 	}
 
 	private fun showPlace(list: LinearLayout, place: MemoMapView.Place?) {
 		list.removeAllViews()
 		if (place == null) return
 		val heading = "${place.name ?: "이름 없는 곳"}에서 ${place.memos.size}개" + if (place.spread) " · 점을 한 번 더 누르면 펼쳐져요" else ""
-		list.addView(meta(heading).apply { letterSpacing = 0.06f }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = px(8) })
-		for ((i, memo) in place.memos.withIndex()) {
+		addPlace(list, heading, place.memos, first = true)
+	}
+
+	private fun addPlace(list: LinearLayout, heading: String, memos: List<Memo>, first: Boolean) {
+		list.addView(meta(heading).apply { letterSpacing = 0.06f }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = px(if (first) 8 else 36) })
+		for ((i, memo) in memos.withIndex()) {
 			if (i > 0) list.addView(rule(), LinearLayout.LayoutParams(MATCH_PARENT, px(1)).apply { topMargin = px(18) })
 			list.addView(body(memo.text, 18f), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = px(18) })
 			val details = memo.details()

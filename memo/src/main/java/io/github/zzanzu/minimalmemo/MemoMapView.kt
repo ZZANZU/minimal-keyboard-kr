@@ -117,6 +117,12 @@ class MemoMapView(context: Context) : View(context) {
 
 	fun fitAll() = fit(points)
 
+	/** Say again which place is chosen (the map was put away and is back). */
+	fun reportSelected() {
+		val now = places.firstOrNull { selected in it.memos }
+		post { onSelected?.invoke(now) }
+	}
+
 	private fun fit(target: List<Point>) {
 		if (target.isEmpty() || width == 0) return
 		val minX = target.minOf { it.x }; val maxX = target.maxOf { it.x }
