@@ -38,7 +38,11 @@ class PickerManager(private val context: Context, private val service: InputMeth
     private var altTypedKey = 0
 
     // 말하기 in the memo box: the memo spoken instead of typed, heard on the phone itself.
-    private lateinit var memoSpeak: TextView
+    private lateinit var memoSpeak: android.widget.ImageView
+    private fun showListening(on: Boolean) {
+        memoSpeak.setImageResource(if (on) R.drawable.ic_mic_stop else R.drawable.ic_mic)
+        memoSpeak.contentDescription = if (on) "듣는 중 · 그만" else "말하기"
+    }
     private var dictation: Dictation? = null
     /** The mic/dot key is down and has not been held long enough to mean 말하기 yet. */
     private var dotPending = false
@@ -52,7 +56,7 @@ class PickerManager(private val context: Context, private val service: InputMeth
             searchBar.setSelection(joined.length)
         }
 
-        override fun onEnded() { memoSpeak.text = "말하기" }
+        override fun onEnded() { showListening(false) }
 
         override fun onProblem(problem: Dictation.Problem) = when (problem) {
             Dictation.Problem.DID_NOT_HEAR -> Toast.makeText(context, "들리지 않았어요", Toast.LENGTH_SHORT).show()
@@ -79,7 +83,7 @@ class PickerManager(private val context: Context, private val service: InputMeth
             else -> {
                 searchComposer.commit(searchIc())
                 heard.before = searchBar.text.toString()
-                memoSpeak.text = "듣는 중 · 그만"
+                showListening(true)
                 d.start(heard)
             }
         }
@@ -89,7 +93,7 @@ class PickerManager(private val context: Context, private val service: InputMeth
     private fun endDictation() {
         if (dictation?.listening != true) return
         dictation?.cancel()
-        memoSpeak.text = "말하기"
+        showListening(false)
     }
     private var shiftAlone = false
     private var shiftTapped = false

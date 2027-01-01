@@ -65,7 +65,7 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
 	// 말하기 in the keyboard's memo picker: a keyboard can neither ask for a permission nor show a
 	// dialog, so it opens this screen to do it.
 	private val microphonePermission = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { granted ->
-		android.widget.Toast.makeText(this, if (granted) "이제 메모 칸에서 '말하기'를 누르고 말해 보세요" else "마이크 권한이 없어서 받아쓸 수 없어요", android.widget.Toast.LENGTH_LONG).show()
+		android.widget.Toast.makeText(this, if (granted) "이제 메모 칸에서 마이크 그림을 누르고 말해 보세요" else "마이크 권한이 없어서 받아쓸 수 없어요", android.widget.Toast.LENGTH_LONG).show()
 		if (granted) finish() // back to where the memo was being written
 	}
 
@@ -89,7 +89,7 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
 			var told = -1
 			io.github.zzanzu.speech.Dictation(app).downloadKorean { percent ->
 				when {
-					percent == 100 -> android.widget.Toast.makeText(app, "다 받았어요. 메모 칸에서 '말하기'를 눌러 보세요", android.widget.Toast.LENGTH_LONG).show()
+					percent == 100 -> android.widget.Toast.makeText(app, "다 받았어요. 메모 칸에서 마이크 그림을 눌러 보세요", android.widget.Toast.LENGTH_LONG).show()
 					percent < 0 -> android.widget.Toast.makeText(app, "받지 못했어요. 인터넷 연결을 확인하고 다시 해 보세요", android.widget.Toast.LENGTH_LONG).show()
 					// Now and then, so a long download does not look stuck.
 					percent >= told + 25 -> { told = percent; android.widget.Toast.makeText(app, "받는 중 $percent%", android.widget.Toast.LENGTH_SHORT).show() }

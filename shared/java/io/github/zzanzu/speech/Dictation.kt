@@ -36,6 +36,7 @@ class Dictation(private val context: Context) {
 	private var recognizer: SpeechRecognizer? = null
 	var listening = false
 		private set
+	private var stopRequested = false
 
 	private fun request() = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
 		putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
@@ -109,6 +110,12 @@ class Dictation(private val context: Context) {
 		})
 	}
 
+	/**
+	 * The phone's recognizer ends a session at the first pause, which is sooner than a person
+	 * thinking aloud is done. So the sessions are chained: when one ends, what it heard is kept
+	 * and the next begins at once, until [stop] is called or a whole session passes in silence.
+	 * [Listener.onHeard] always gets everything said since [start].
+	 */
 	private fun listen(r: SpeechRecognizer, intent: Intent, listener: Listener, audio: File?) {
 		val began = SystemClock.elapsedRealtime()
 		var source: ParcelFileDescriptor? = null
@@ -120,41 +127,77 @@ class Dictation(private val context: Context) {
 			intent.putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_ENCODING, AudioFormat.ENCODING_PCM_16BIT)
 			intent.putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_SAMPLING_RATE, 16000)
 		}
+		// Asked for a longer pause before a session ends; recognizers are free to ignore it.
+		intent.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, PAUSE_MS)
+		intent.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, PAUSE_MS)
+		stopRequested = false
+		val handler = android.os.Handler(android.os.Looper.getMainLooper())
+		// Everything heard in the sessions already over.
+		var kept = ""
+		fun joined(text: String) = if (kept.isEmpty()) text else if (text.isEmpty()) kept else "$kept $text"
+
 		r.setRecognitionListener(object : RecognitionListener {
 			private fun best(b: Bundle?) = b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
 
 			// The on-device recognizer can end with an empty final result: what it last heard then stands.
 			private var last = ""
+			private var busyRetries = 0
 
-			override fun onReadyForSpeech(params: Bundle?) { Log.i(TAG, "ready after ${SystemClock.elapsedRealtime() - began} ms") }
+			/** A session is over with [text] heard: go on listening, or finish. */
+			private fun sessionOver(text: String) {
+				last = ""
+				if (text.isNotEmpty()) {
+					kept = joined(text)
+					listener.onHeard(kept, true)
+				}
+				// A session that passes in silence means the speaker is done.
+				if (stopRequested || !listening || text.isEmpty()) {
+					source?.close()
+					end(listener, if (kept.isEmpty() && !stopRequested) Problem.DID_NOT_HEAR else null)
+				} else {
+					Log.i(TAG, "next session at ${SystemClock.elapsedRealtime() - began} ms")
+					r.startListening(intent)
+				}
+			}
+
+			override fun onReadyForSpeech(params: Bundle?) { busyRetries = 0; Log.i(TAG, "ready after ${SystemClock.elapsedRealtime() - began} ms") }
 			override fun onBeginningOfSpeech() { Log.i(TAG, "speech began at ${SystemClock.elapsedRealtime() - began} ms") }
 			override fun onPartialResults(partial: Bundle?) {
 				val text = best(partial)
 				Log.i(TAG, "partial at ${SystemClock.elapsedRealtime() - began} ms: ${text.length} chars" + if (audio != null) " [$text]" else "")
 				if (text.isNotEmpty()) {
 					last = text
-					listener.onHeard(text, false)
+					listener.onHeard(joined(text), false)
 				}
 			}
 
 			override fun onResults(results: Bundle?) {
 				val text = best(results).ifEmpty { last }
 				Log.i(TAG, "final at ${SystemClock.elapsedRealtime() - began} ms: ${text.length} chars" + if (audio != null) " [$text]" else "")
-				if (text.isNotEmpty()) listener.onHeard(text, true)
-				source?.close()
-				end(listener, if (text.isEmpty()) Problem.DID_NOT_HEAR else null)
+				sessionOver(text)
 			}
 
 			override fun onError(error: Int) {
 				Log.i(TAG, "error $error at ${SystemClock.elapsedRealtime() - began} ms")
-				source?.close()
-				end(listener, when (error) {
-					SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> if (last.isEmpty()) Problem.DID_NOT_HEAR else null
-					SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE -> Problem.KOREAN_NOT_DOWNLOADED
-					SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED -> Problem.NO_KOREAN
-					SpeechRecognizer.ERROR_CLIENT -> null // stopped by the user
-					else -> Problem.FAILED
-				})
+				when (error) {
+					SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> sessionOver(last)
+					// The session before is still being put away: try again shortly.
+					SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> if (listening && !stopRequested && busyRetries++ < 5) {
+						handler.postDelayed({ if (listening && !stopRequested) r.startListening(intent) }, 150)
+					} else {
+						source?.close()
+						end(listener, if (kept.isEmpty()) Problem.FAILED else null)
+					}
+					else -> {
+						source?.close()
+						end(listener, when (error) {
+							SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE -> Problem.KOREAN_NOT_DOWNLOADED
+							SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED -> Problem.NO_KOREAN
+							SpeechRecognizer.ERROR_CLIENT -> null // stopped by the user
+							else -> if (kept.isEmpty()) Problem.FAILED else null
+						})
+					}
+				}
 			}
 
 			override fun onEndOfSpeech() { Log.i(TAG, "speech ended at ${SystemClock.elapsedRealtime() - began} ms") }
@@ -168,6 +211,7 @@ class Dictation(private val context: Context) {
 	/** Enough said: what has been heard so far is kept. */
 	fun stop() {
 		if (!listening) return
+		stopRequested = true
 		recognizer?.stopListening()
 	}
 
@@ -189,5 +233,6 @@ class Dictation(private val context: Context) {
 	companion object {
 		const val TAG = "MemoDictation"
 		private const val KOREAN = "ko-KR"
+		private const val PAUSE_MS = 4000
 	}
 }
