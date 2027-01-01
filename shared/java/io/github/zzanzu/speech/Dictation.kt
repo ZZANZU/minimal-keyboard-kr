@@ -142,16 +142,20 @@ class Dictation(private val context: Context) {
 			// The on-device recognizer can end with an empty final result: what it last heard then stands.
 			private var last = ""
 			private var busyRetries = 0
+			/** Whether this session heard any words at all (a stretch kept earlier leaves [last] empty). */
+			private var heardInSession = false
 
 			/** A session is over with [text] heard: go on listening, or finish. */
 			private fun sessionOver(text: String) {
+				val silent = !heardInSession
+				heardInSession = false
 				last = ""
 				if (text.isNotEmpty()) {
 					kept = joined(text)
 					listener.onHeard(kept, true)
 				}
 				// A session that passes in silence means the speaker is done.
-				if (stopRequested || !listening || text.isEmpty()) {
+				if (stopRequested || !listening || silent) {
 					source?.close()
 					end(listener, if (kept.isEmpty() && !stopRequested) Problem.DID_NOT_HEAR else null)
 				} else {
@@ -161,11 +165,29 @@ class Dictation(private val context: Context) {
 			}
 
 			override fun onReadyForSpeech(params: Bundle?) { busyRetries = 0; Log.i(TAG, "ready after ${SystemClock.elapsedRealtime() - began} ms") }
-			override fun onBeginningOfSpeech() { Log.i(TAG, "speech began at ${SystemClock.elapsedRealtime() - began} ms") }
+			/**
+			 * Within one session the recognizer starts its text over after each pause (seen on the
+			 * MP01: 94 characters, a pause, then 1, 2, 4…), and its final result is only the last
+			 * stretch. What was heard before the pause is kept here, or it would vanish from the line.
+			 */
+			private fun keepStretch() {
+				if (last.isEmpty()) return
+				kept = joined(last)
+				last = ""
+			}
+
+			override fun onBeginningOfSpeech() {
+				Log.i(TAG, "speech began at ${SystemClock.elapsedRealtime() - began} ms")
+				keepStretch()
+			}
+
 			override fun onPartialResults(partial: Bundle?) {
 				val text = best(partial)
 				Log.i(TAG, "partial at ${SystemClock.elapsedRealtime() - began} ms: ${text.length} chars" + if (audio != null) " [$text]" else "")
+				// The same start-over without a "speech began" in between: far shorter, and not the old text cut short.
+				if (text.isNotEmpty() && text.length * 2 <= last.length && !last.startsWith(text)) keepStretch()
 				if (text.isNotEmpty()) {
+					heardInSession = true
 					last = text
 					listener.onHeard(joined(text), false)
 				}
