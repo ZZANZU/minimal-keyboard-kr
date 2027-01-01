@@ -181,9 +181,18 @@ class MainActivity : AppCompatActivity() {
 			override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
 			override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
 		})
-		// Under the line: 말하기 to say the memo instead of typing it, 남기기 to keep it.
-		val under = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-		val speak = link("말하기") {}.apply { setPadding(0, px(12), px(12), px(12)) }
+		// Under the line: a microphone to say the memo instead of typing it, 남기기 to keep it.
+		val under = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL }
+		// The same line drawings as the keyboard's memo picker: a microphone, and a square while listening.
+		val speak = android.widget.ImageView(this).apply {
+			setPadding(0, px(11), px(22), px(11))
+			contentDescription = "말하기"
+		}
+		fun showListening(on: Boolean) {
+			speak.setImageResource(if (on) R.drawable.ic_mic_stop else R.drawable.ic_mic)
+			speak.contentDescription = if (on) "듣는 중 · 그만" else "말하기"
+		}
+		showListening(false)
 		val heard = object : Dictation.Listener {
 			// What was in the line before speaking; the spoken words follow it.
 			var before = ""
@@ -194,7 +203,7 @@ class MainActivity : AppCompatActivity() {
 				box.setSelection(joined.length)
 			}
 
-			override fun onEnded() { speak.text = "말하기" }
+			override fun onEnded() = showListening(false)
 
 			override fun onProblem(problem: Dictation.Problem) = dictationProblem(problem)
 		}
@@ -205,12 +214,12 @@ class MainActivity : AppCompatActivity() {
 					ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.RECORD_AUDIO), REQUEST_MICROPHONE)
 				else -> {
 					heard.before = box.text?.toString().orEmpty()
-					speak.text = "듣는 중 · 그만"
+					showListening(true)
 					dictation.start(heard)
 				}
 			}
 		}
-		under.addView(speak)
+		under.addView(speak, LinearLayout.LayoutParams(px(46), px(46)))
 		under.addView(View(this), LinearLayout.LayoutParams(0, 0, 1f))
 		under.addView(keep)
 		column.addView(under)
@@ -326,7 +335,7 @@ class MainActivity : AppCompatActivity() {
 			var told = -1
 			dictation.downloadKorean { percent ->
 				when {
-					percent == 100 -> Toast.makeText(this, "다 받았어요. '말하기'를 눌러 보세요", Toast.LENGTH_LONG).show()
+					percent == 100 -> Toast.makeText(this, "다 받았어요. 마이크 그림을 눌러 보세요", Toast.LENGTH_LONG).show()
 					percent < 0 -> Toast.makeText(this, "받지 못했어요. 인터넷 연결을 확인하고 다시 해 보세요", Toast.LENGTH_LONG).show()
 					// Now and then, so a long download does not look stuck.
 					percent >= told + 25 -> { told = percent; Toast.makeText(this, "받는 중 $percent%", Toast.LENGTH_SHORT).show() }
@@ -534,7 +543,7 @@ class MainActivity : AppCompatActivity() {
 		super.onRequestPermissionsResult(requestCode, permissions, grantResults)
 		if (requestCode == REQUEST_MICROPHONE) {
 			val granted = grantResults.any { it == PackageManager.PERMISSION_GRANTED }
-			Toast.makeText(this, if (granted) "이제 '말하기'를 누르고 말해 보세요" else "마이크 권한이 없어서 받아쓸 수 없어요", Toast.LENGTH_LONG).show()
+			Toast.makeText(this, if (granted) "이제 마이크 그림을 누르고 말해 보세요" else "마이크 권한이 없어서 받아쓸 수 없어요", Toast.LENGTH_LONG).show()
 			return
 		}
 		if (requestCode != REQUEST_LOCATION) return
