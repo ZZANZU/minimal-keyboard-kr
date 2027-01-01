@@ -36,6 +36,8 @@ class PickerManager(private val context: Context, private val service: InputMeth
     private val searchComposer = HangulComposer()
     // Shift pressed and released with no other key: the next letter in the search box is shifted.
     private var altTypedKey = 0
+    /** The Space of a right Shift + Space that switched 한/영: its release is not a space. */
+    private var languageSpaceDown = false
 
     // 말하기 in the memo box: the memo spoken instead of typed, heard on the phone itself.
     private lateinit var memoSpeak: android.widget.ImageView
@@ -172,6 +174,21 @@ class PickerManager(private val context: Context, private val service: InputMeth
             if (event.action == KeyEvent.ACTION_UP && newLineEnter) {
                 // The release of that Enter must not save the memo.
                 newLineEnter = false
+                return true
+            }
+        }
+        // 한/영 전환 works here as in an app's text field (right Shift held, or right Shift + Space).
+        if (searchBar.hasFocus()) {
+            if (keyCode == KeyEvent.KEYCODE_SPACE && event.action == KeyEvent.ACTION_UP && languageSpaceDown) {
+                languageSpaceDown = false
+                return true
+            }
+            if (service.pickerLanguageKey(event)) {
+                // What was being composed belongs to the mode just left.
+                searchComposer.commit(searchIc())
+                shiftAlone = false
+                shiftTapped = false
+                languageSpaceDown = keyCode == KeyEvent.KEYCODE_SPACE
                 return true
             }
         }

@@ -1556,6 +1556,36 @@ class InputMethodService : AndroidInputMethodService() {
 
 	// The picker's text box gets its keys before the modifiers above are updated, so Alt is
 	// kept up to date from there: hold, tap for the next key and double tap to lock, as usual.
+	/**
+	 * 한/영 전환 from the picker's text box, which gets its keys before the handling above: right
+	 * Shift held half a second, or right Shift + Space, as everywhere else.
+	 * @return true when this key switched the mode (the picker then drops the key).
+	 */
+	fun pickerLanguageKey(event: KeyEvent): Boolean {
+		if (!koreanInputToggleEnabled) return false
+		val down = event.action == KeyEvent.ACTION_DOWN
+		var toggled = false
+		when (event.keyCode) {
+			KeyEvent.KEYCODE_SHIFT_RIGHT -> if (down) {
+				if (event.repeatCount == 0) koreanInput.onRightShiftDown()
+			} else {
+				koreanInput.onRightShiftUp()
+				toggled = koreanInput.wasJustToggled()
+			}
+			KeyEvent.KEYCODE_SPACE -> if (down && event.repeatCount == 0 && koreanInput.isRightShiftPressed()) {
+				koreanInput.instantToggle()
+				koreanInput.wasJustToggled() // consumed here; the Shift's release must not switch back
+				toggled = true
+			}
+		}
+		if (toggled) {
+			if (koreanInput.isActive() && cyrillicLayer.isActive()) cyrillicLayer.deactivate()
+			onKoreanModeChanged()
+			vibrate()
+		}
+		return toggled
+	}
+
 	fun pickerAltKey(event: KeyEvent) {
 		if (event.action == KeyEvent.ACTION_DOWN) {
 			if (event.repeatCount == 0) alt.onKeyDown()
