@@ -1019,7 +1019,9 @@ class InputMethodService : AndroidInputMethodService() {
 				true
 			}
 			KeyEvent.KEYCODE_M -> {
-				sendDownUpKeyEvents(KeyEvent.KEYCODE_MENU)
+				// The Minimal Memo app if it is installed; without it, the Menu key as before.
+				hangulComposer.commit(currentInputConnection)
+				if (!AppShortcuts.launch(this, MemoApp.PACKAGE)) sendDownUpKeyEvents(KeyEvent.KEYCODE_MENU)
 				true
 			}
 			KeyEvent.KEYCODE_Q -> {
