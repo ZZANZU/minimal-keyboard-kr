@@ -181,11 +181,11 @@ class MainActivity : AppCompatActivity() {
 			override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
 			override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
 		})
-		// Under the line: a microphone to say the memo instead of typing it, 남기기 to keep it.
+		// Under the line: 남기기 to keep the memo, and a microphone to say it instead of typing it.
 		val under = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL }
 		// The same line drawings as the keyboard's memo picker: a microphone, and a square while listening.
 		val speak = android.widget.ImageView(this).apply {
-			setPadding(0, px(11), px(22), px(11))
+			setPadding(px(28), px(11), 0, px(11))
 			contentDescription = "말하기"
 		}
 		fun showListening(on: Boolean) {
@@ -219,9 +219,10 @@ class MainActivity : AppCompatActivity() {
 				}
 			}
 		}
-		under.addView(speak, LinearLayout.LayoutParams(px(46), px(46)))
+		// Both at the right end, under the thumb of the hand holding the phone: 남기기, then the microphone at the edge.
 		under.addView(View(this), LinearLayout.LayoutParams(0, 0, 1f))
 		under.addView(keep)
+		under.addView(speak, LinearLayout.LayoutParams(px(52), px(46)))
 		column.addView(under)
 		val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
 		column.addView(list)
