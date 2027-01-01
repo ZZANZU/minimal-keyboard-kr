@@ -17,8 +17,16 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
 
+    <!-- Only for 말하기 in the quick memo picker (a memo spoken instead of typed); asked for when it
+         is first used. The phone's on-device recognition is used, so the voice stays on the phone. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+
     <!-- 앱 바로 실행: list launcher apps to pick from (Android 11+ package visibility). -->
     <queries>
+        <!-- 말하기: find the phone's speech recognition. -->
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />

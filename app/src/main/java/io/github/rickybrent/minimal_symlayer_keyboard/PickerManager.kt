@@ -13,7 +13,9 @@ import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.PopupWindow
 import android.widget.TextView
+import android.widget.Toast
 import androidx.recyclerview.widget.GridLayoutManager
+import io.github.zzanzu.speech.Dictation
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 
@@ -34,6 +36,61 @@ class PickerManager(private val context: Context, private val service: InputMeth
     private val searchComposer = HangulComposer()
     // Shift pressed and released with no other key: the next letter in the search box is shifted.
     private var altTypedKey = 0
+
+    // 말하기 in the memo box: the memo spoken instead of typed, heard on the phone itself.
+    private lateinit var memoSpeak: TextView
+    private var dictation: Dictation? = null
+    /** The mic/dot key is down and has not been held long enough to mean 말하기 yet. */
+    private var dotPending = false
+    private val heard = object : Dictation.Listener {
+        // What was on the line before speaking; the spoken words follow it.
+        var before = ""
+
+        override fun onHeard(text: String, final: Boolean) {
+            val joined = if (before.isBlank()) text else before.trimEnd() + " " + text
+            searchBar.setText(joined)
+            searchBar.setSelection(joined.length)
+        }
+
+        override fun onEnded() { memoSpeak.text = "말하기" }
+
+        override fun onProblem(problem: Dictation.Problem) = when (problem) {
+            Dictation.Problem.DID_NOT_HEAR -> Toast.makeText(context, "들리지 않았어요", Toast.LENGTH_SHORT).show()
+            Dictation.Problem.FAILED -> Toast.makeText(context, "받아쓰지 못했어요. 다시 해 보세요", Toast.LENGTH_SHORT).show()
+            // These need an explanation and perhaps a download: a keyboard cannot show a dialog, the app can.
+            else -> openApp(SettingsActivity.EXTRA_DICTATION_PROBLEM, problem.name)
+        }
+    }
+
+    private fun openApp(extra: String, value: String) {
+        context.startActivity(android.content.Intent(context, SettingsActivity::class.java)
+            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+            .putExtra(extra, value))
+    }
+
+    /** Start listening, or if already listening, stop and keep what was heard. */
+    private fun toggleDictation() {
+        val d = dictation ?: Dictation(context).also { dictation = it }
+        when {
+            d.listening -> d.stop()
+            context.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED ->
+                // Only an app screen can ask for the microphone.
+                openApp(SettingsActivity.EXTRA_ASK_MICROPHONE, "1")
+            else -> {
+                searchComposer.commit(searchIc())
+                heard.before = searchBar.text.toString()
+                memoSpeak.text = "듣는 중 · 그만"
+                d.start(heard)
+            }
+        }
+    }
+
+    /** Typing, another tab or closing the picker: stop listening at once; what is on the line stays. */
+    private fun endDictation() {
+        if (dictation?.listening != true) return
+        dictation?.cancel()
+        memoSpeak.text = "말하기"
+    }
     private var shiftAlone = false
     private var shiftTapped = false
     private var searchConnection: InputConnection? = null
@@ -116,18 +173,33 @@ class PickerManager(private val context: Context, private val service: InputMeth
         }
         if (searchBar.hasFocus() && handleAltKey(event)) return true
 
-        // The mic/dot key is not a printing key, so the box would ignore it: type the full stop
-        // here ('>' with Shift, as in an app's text field). Holding it does not start dictation.
+        // The mic/dot key is not a printing key, so the box would ignore it. Pressed, it types the
+        // full stop ('>' with Shift, as in an app's text field); held in a memo, it is 말하기, and a
+        // press while listening stops the listening.
         if (searchBar.hasFocus() && keyCode == MP01_KEYCODE_DICTATE) {
-            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
-                searchIc()?.let { ic ->
-                    searchComposer.commit(ic)
-                    ic.commitText(if (event.isShiftPressed || shiftTapped) ">" else ".", 1)
+            if (event.action == KeyEvent.ACTION_DOWN) {
+                if (event.repeatCount == 0) {
+                    dotPending = true
+                } else if (dotPending && currentView == ViewType.MEMO) {
+                    dotPending = false
+                    toggleDictation()
                 }
-                shiftTapped = false
+            } else if (dotPending) {
+                dotPending = false
+                if (dictation?.listening == true) {
+                    dictation?.stop()
+                } else {
+                    searchIc()?.let { ic ->
+                        searchComposer.commit(ic)
+                        ic.commitText(if (event.isShiftPressed || shiftTapped) ">" else ".", 1)
+                    }
+                    shiftTapped = false
+                }
             }
             return true
         }
+        // Any other key while listening: the keys have the line now.
+        if (event.action == KeyEvent.ACTION_DOWN && !KeyEvent.isModifierKey(keyCode)) endDictation()
 
         if (event.action == KeyEvent.ACTION_UP && keyCode == MP01_KEYCODE_EMOJI_PICKER) {
             // Prevent the key up event from the opening hotkey from immediately closing the popup.
@@ -380,6 +452,8 @@ class PickerManager(private val context: Context, private val service: InputMeth
     }
 
     fun hide() {
+        if (::memoSpeak.isInitialized) endDictation()
+        dotPending = false
         searchComposer.abandon()
         shiftTapped = false
         altTypedKey = 0
@@ -398,6 +472,8 @@ class PickerManager(private val context: Context, private val service: InputMeth
         tabClipboard = pickerView.findViewById(R.id.tab_clipboard)
         tabSym = pickerView.findViewById(R.id.tab_sym)
         tabMemo = pickerView.findViewById(R.id.tab_memo)
+        memoSpeak = pickerView.findViewById(R.id.memo_speak)
+        memoSpeak.setOnClickListener { toggleDictation() }
         tabHangul = pickerView.findViewById(R.id.tab_hangul)
         emptyClipboardMessage = pickerView.findViewById(R.id.empty_clipboard_message)
 
@@ -434,6 +510,8 @@ class PickerManager(private val context: Context, private val service: InputMeth
         emptyClipboardMessage.text = "클립보드가 비어 있어요.\n글을 복사하면 여기에 쌓여요."
         titleArea.visibility = View.GONE
         searchBar.visibility = View.VISIBLE
+        endDictation()
+        memoSpeak.visibility = if (viewType == ViewType.MEMO) View.VISIBLE else View.GONE
         searchComposer.abandon()
         searchBar.setText("")
         // A line to search on; for memos it is written on, in the memo app's serif (see MEMO below).

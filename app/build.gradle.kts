@@ -32,6 +32,8 @@ android {
 	}
 	// The Korean fonts, shared with the memo app.
 	sourceSets["main"].res.srcDir("../shared/res")
+	// 말하기 (on-device dictation), the same code in both apps.
+	sourceSets["main"].java.srcDir("../shared/java")
 	compileOptions {
 		sourceCompatibility = JavaVersion.VERSION_1_8
 		targetCompatibility = JavaVersion.VERSION_1_8

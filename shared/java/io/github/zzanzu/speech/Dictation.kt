@@ -1,4 +1,4 @@
-package io.github.zzanzu.minimalmemo
+package io.github.zzanzu.speech
 
 import android.content.Context
 import android.content.Intent
@@ -17,7 +17,7 @@ import android.util.Log
 import java.io.File
 
 /**
- * 말하기: a memo spoken instead of typed.
+ * 말하기: a memo spoken instead of typed. Shared by the memo app and the keyboard's memo picker.
  *
  * Only the phone's own on-device speech recognition is used, so the voice does not leave the
  * phone. (Android's ordinary recognizer may send the recording to its maker's servers.) If the

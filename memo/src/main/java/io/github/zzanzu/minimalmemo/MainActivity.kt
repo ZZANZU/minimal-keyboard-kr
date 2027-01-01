@@ -1,5 +1,6 @@
 package io.github.zzanzu.minimalmemo
 
+import io.github.zzanzu.speech.Dictation
 import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager

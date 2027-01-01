@@ -59,10 +59,49 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
 		}
 		supportFragmentManager.addOnBackStackChangedListener { updateHeader() }
 		updateHeader()
+		if (savedInstanceState == null) dictationRequest(intent)
+	}
+
+	// 말하기 in the keyboard's memo picker: a keyboard can neither ask for a permission nor show a
+	// dialog, so it opens this screen to do it.
+	private val microphonePermission = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { granted ->
+		android.widget.Toast.makeText(this, if (granted) "이제 메모 칸에서 '말하기'를 누르고 말해 보세요" else "마이크 권한이 없어서 받아쓸 수 없어요", android.widget.Toast.LENGTH_LONG).show()
+		if (granted) finish() // back to where the memo was being written
+	}
+
+	private fun dictationRequest(intent: Intent) {
+		if (intent.hasExtra(EXTRA_ASK_MICROPHONE)) {
+			intent.removeExtra(EXTRA_ASK_MICROPHONE)
+			microphonePermission.launch(android.Manifest.permission.RECORD_AUDIO)
+		}
+		val problem = intent.getStringExtra(EXTRA_DICTATION_PROBLEM) ?: return
+		intent.removeExtra(EXTRA_DICTATION_PROBLEM)
+		val download = problem == io.github.zzanzu.speech.Dictation.Problem.KOREAN_NOT_DOWNLOADED.name
+		val message = when (problem) {
+			io.github.zzanzu.speech.Dictation.Problem.NO_KOREAN.name -> "이 폰의 받아쓰기는 한국어를 폰 안에서 알아듣지 못해요.\n\n목소리가 폰 밖으로 나가지 않도록, 인터넷으로 받아쓰는 방식은 쓰지 않아요."
+			io.github.zzanzu.speech.Dictation.Problem.KOREAN_NOT_DOWNLOADED.name -> "폰 안에서 한국어를 받아쓰려면 한국어 음성 인식 자료를 한 번 내려받아야 해요.\n\n내려받은 뒤에는 인터넷 없이, 목소리를 폰 밖으로 보내지 않고 받아써요."
+			else -> "이 폰에는 폰 안에서 말을 받아쓰는 기능이 없어요.\n\n목소리가 폰 밖으로 나가지 않도록, 인터넷으로 받아쓰는 방식은 쓰지 않아요."
+		}
+		val dialog = AlertDialog.Builder(this, R.style.AlertDialogTheme).setTitle("말하기").setMessage(message).setNegativeButton("닫기", null)
+		if (download) dialog.setPositiveButton("내려받기") { _, _ ->
+			val app = applicationContext
+			android.widget.Toast.makeText(app, "한국어 음성 인식 자료를 받고 있어요", android.widget.Toast.LENGTH_LONG).show()
+			var told = -1
+			io.github.zzanzu.speech.Dictation(app).downloadKorean { percent ->
+				when {
+					percent == 100 -> android.widget.Toast.makeText(app, "다 받았어요. 메모 칸에서 '말하기'를 눌러 보세요", android.widget.Toast.LENGTH_LONG).show()
+					percent < 0 -> android.widget.Toast.makeText(app, "받지 못했어요. 인터넷 연결을 확인하고 다시 해 보세요", android.widget.Toast.LENGTH_LONG).show()
+					// Now and then, so a long download does not look stuck.
+					percent >= told + 25 -> { told = percent; android.widget.Toast.makeText(app, "받는 중 $percent%", android.widget.Toast.LENGTH_SHORT).show() }
+				}
+			}
+		}
+		dialog.show()
 	}
 
 	override fun onNewIntent(intent: Intent) {
 		super.onNewIntent(intent)
+		dictationRequest(intent)
 		requestedTab(intent)?.let { if (it != tab) selectTab(it) }
 	}
 
@@ -166,6 +205,8 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
 		const val ARG_TITLE = "title"
 		const val EXTRA_OPEN_ICONS = "open_icons"
 		const val EXTRA_OPEN_WIDGETS = "open_widgets"
+		const val EXTRA_ASK_MICROPHONE = "ask_microphone"
+		const val EXTRA_DICTATION_PROBLEM = "dictation_problem"
 		private const val STATE_TAB = "tab"
 	}
 
